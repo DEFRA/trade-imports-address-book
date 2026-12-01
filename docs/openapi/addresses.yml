@@ -93,7 +93,6 @@ paths:
           content:
             application/problem+json:
               schema:
-                type: object
                 anyOf:
                 - $ref: '#/components/schemas/ValidationProblem'
                 - $ref: '#/components/schemas/Problem'
@@ -243,7 +242,6 @@ paths:
           content:
             application/problem+json:
               schema:
-                type: object
                 anyOf:
                 - $ref: '#/components/schemas/ValidationProblem'
                 - $ref: '#/components/schemas/Problem'
@@ -444,7 +442,6 @@ paths:
           content:
             application/problem+json:
               schema:
-                type: object
                 anyOf:
                 - $ref: '#/components/schemas/ValidationProblem'
                 - $ref: '#/components/schemas/Problem'
@@ -595,7 +592,6 @@ paths:
           content:
             application/problem+json:
               schema:
-                type: object
                 anyOf:
                 - $ref: '#/components/schemas/ValidationProblem'
                 - $ref: '#/components/schemas/Problem'
@@ -665,6 +661,7 @@ components:
           minLength: 0
         email:
           type: string
+          format: email
           description: Contact email address
           example: haulage@highland.example.com
           maxLength: 254
@@ -853,6 +850,7 @@ components:
           minLength: 0
         email:
           type: string
+          format: email
           description: Contact email address
           example: exports@highlandlivestock.example.com
           maxLength: 254
@@ -947,6 +945,7 @@ components:
       - organisationId
       - phone
       - postcode
+      - roles
       - townOrCity
     TransporterPageResponse:
       description: Paginated list of live transporters (never a bare array)
