@@ -22,6 +22,7 @@ import org.bson.BsonDocument;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class MongoCommandMetricsTest {
 
@@ -78,9 +79,8 @@ class MongoCommandMetricsTest {
     assertThat(failureTotal(meterRegistry, "mongodb", "insert")).isEqualTo(1);
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.action", "mongodb/insert")
-        .containsEntry("error.type", "com.mongodb.MongoSocketReadException")
-        .containsEntry("error.message", "closed");
+        .containsEntry("event.action", "mongodb/insert");
+    CapturedLogs.assertThrowable(lines.getFirst(), "com.mongodb.MongoSocketReadException", "closed");
   }
 
   @Test
@@ -101,9 +101,9 @@ class MongoCommandMetricsTest {
     assertThat(failureTotal(meterRegistry, "mongodb", "insert")).isEqualTo(1);
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", MongoReplyWriteException.class.getName())
-        .containsEntry("error.message", "writeErrors codes [11000]");
+        .containsEntry("event.outcome", "failure");
+    CapturedLogs.assertThrowable(
+        lines.getFirst(), MongoReplyWriteException.class.getName(), "writeErrors codes [11000]");
   }
 
   @Test
@@ -124,9 +124,11 @@ class MongoCommandMetricsTest {
     assertThat(failureTotal(meterRegistry, "mongodb", "update")).isEqualTo(1);
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", MongoReplyWriteException.class.getName())
-        .containsEntry("error.message", "writeConcernError code 64 WriteConcernFailed");
+        .containsEntry("event.outcome", "failure");
+    CapturedLogs.assertThrowable(
+        lines.getFirst(),
+        MongoReplyWriteException.class.getName(),
+        "writeConcernError code 64 WriteConcernFailed");
   }
 
   private static CommandSucceededEvent succeeded(String commandName, long elapsedMillis) {

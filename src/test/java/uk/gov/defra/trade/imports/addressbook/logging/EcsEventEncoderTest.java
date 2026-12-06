@@ -1,14 +1,16 @@
 package uk.gov.defra.trade.imports.addressbook.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter.MDC_TRACE_ID;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.ThrowingRunnable;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import co.elastic.logging.logback.EcsEncoder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,16 +24,13 @@ class EcsEventEncoderTest {
   private static final ObjectMapper JSON = new ObjectMapper();
 
   private final EcsEventEncoder encoder = new EcsEventEncoder();
-  private final EcsEncoder ecsEncoder = new EcsEncoder();
 
   @BeforeEach
   void startEncoders() {
     var context = (LoggerContext) LoggerFactory.getILoggerFactory();
-    for (EcsEncoder each : new EcsEncoder[] {encoder, ecsEncoder}) {
-      each.setContext(context);
-      each.setServiceName("trade-imports-address-book");
-      each.start();
-    }
+    encoder.setContext(context);
+    encoder.setServiceName("trade-imports-address-book");
+    encoder.start();
   }
 
   @AfterEach
@@ -40,7 +39,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_nestsTheEventKeyValuePairs_withAnIntegralDuration() throws IOException {
+  void encode_shouldNestEventKeyValuePairs_withAnIntegralDuration() throws IOException {
     ILoggingEvent event =
         logged(
             () ->
@@ -63,7 +62,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_keepsTheErrorFieldsAfterTheEventObject() throws IOException {
+  void encode_shouldKeepTheThrowablesErrorFields_withTheEventObject() throws IOException {
     ILoggingEvent event =
         logged(
             () ->
@@ -81,8 +80,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_writesOnlyTheErrorKeyValuePairsAsTopLevelFieldsWithNoStackTrace()
-      throws IOException {
+  void encode_shouldWriteOnlyTheErrorKeyValuePairsAsTopLevelFields() throws IOException {
     ILoggingEvent event =
         logged(
             () ->
@@ -96,42 +94,135 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("error.type").asText()).isEqualTo("java.lang.IllegalStateException");
     assertThat(line.path("error.message").asText()).isEqualTo("mongo unavailable");
-    assertThat(line.has("error.stack_trace")).isFalse();
     assertThat(line.has("event.outcome")).isFalse();
     assertThat(line.path("event").path("outcome").asText()).isEqualTo("failure");
   }
 
   @Test
-  void encode_writesTheThrowablesErrorFieldsInsteadOfTheErrorKeyValuePairs() {
+  void encode_shouldNestTheMdcEntriesWithAMappedPrefix_andShareOneObjectPerFirstSegment()
+      throws IOException {
+    MDC.put(MDC_TRACE_ID, "trace-from-the-caller");
+    MDC.put("tenant.id", "5900001");
+    MDC.put("http.request.method", "GET");
+    MDC.put("url.path", "/notifications");
+    ILoggingEvent event =
+        logged(
+            () ->
+                LOG.atInfo()
+                    .addKeyValue("http.response.status_code", 200)
+                    .addKeyValue("user.id", "user-1")
+                    .addKeyValue("tenant.message", "version 3")
+                    .log("Response sent"));
+
+    JsonNode line = encode(event);
+
+    assertThat(line.path("trace").path("id").asText()).isEqualTo("trace-from-the-caller");
+    assertThat(line.path("tenant").path("id").asText()).isEqualTo("5900001");
+    assertThat(line.path("tenant").path("message").asText()).isEqualTo("version 3");
+    assertThat(line.path("user").path("id").asText()).isEqualTo("user-1");
+    assertThat(line.path("url").path("path").asText()).isEqualTo("/notifications");
+    assertThat(line.path("http").path("request").path("method").asText()).isEqualTo("GET");
+    assertThat(line.path("http").path("response").path("status_code").isIntegralNumber()).isTrue();
+    assertThat(line.path("http").path("response").path("status_code").asInt()).isEqualTo(200);
+    assertThat(line.fieldNames()).toIterable().noneMatch(name -> name.startsWith("http."));
+    assertThat(line.has("trace.id")).isFalse();
+    assertThat(line.has("tenant.id")).isFalse();
+  }
+
+  @Test
+  void encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat() throws IOException {
+    JsonNode line = encode(logged(() -> LOG.info("Started")));
+
+    assertThat(line.path("log").path("logger").asText()).isEqualTo(EcsEventEncoderTest.class.getName());
+    assertThat(line.path("process").path("thread").path("name").asText()).isNotBlank();
+    assertThat(line.has("log.logger")).isFalse();
+    assertThat(line.has("process.thread.name")).isFalse();
+    assertThat(line.path("log.level").asText()).isEqualTo("INFO");
+  }
+
+  @Test
+  void encode_shouldNestTheErrorCode() throws IOException {
+    ILoggingEvent event =
+        logged(() -> LOG.atWarn().addKeyValue("error.code", "E1").log("External call failed"));
+
+    JsonNode line = encode(event);
+
+    assertThat(line.path("error").path("code").asText()).isEqualTo("E1");
+    assertThat(line.has("error.code")).isFalse();
+  }
+
+  @Test
+  void encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey() throws IOException {
+    ILoggingEvent event =
+        logged(() -> LOG.atInfo().addKeyValue("foo", "x").log("Unmapped pair"));
+
+    JsonNode line = encode(event);
+
+    assertThat(line.has("foo")).isFalse();
+    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
+        .anyMatch(status -> status.getMessage().contains("Field foo is not written"));
+  }
+
+  @Test
+  void encode_shouldWriteTheThrowablesErrorFieldsOnce_whenErrorKeyValuePairsAreAlsoGiven()
+      throws IOException {
     ILoggingEvent event =
         logged(
             () ->
                 LOG.atWarn()
-                    .addKeyValue("error.type", "java.lang.IllegalArgumentException")
-                    .addKeyValue("error.message", "from the key-value pair")
+                    .addKeyValue("error.message", "from the pair")
                     .setCause(new IllegalStateException("from the throwable"))
                     .log("External call failed"));
 
-    String line = new String(encoder.encode(event));
+    String text = new String(encoder.encode(event), StandardCharsets.UTF_8);
 
-    assertThat(line)
-        .contains("\"error.type\":\"java.lang.IllegalStateException\"")
-        .contains("\"error.message\":\"from the throwable\"")
-        .doesNotContain("java.lang.IllegalArgumentException")
-        .doesNotContain("from the key-value pair");
+    assertThat(text.split("\"error.message\"", -1)).hasSize(2);
+    assertThat(encode(event).path("error.message").asText()).isEqualTo("from the throwable");
   }
 
   @Test
-  void encode_writesALineWithNoEventKeyValuePairsExactlyAsTheEcsEncoderDoes() {
-    MDC.put("trace.id", "trace-from-the-caller");
+  void encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atInfo().addKeyValue("other.key", "value").log("Started"));
+        logged(
+            () ->
+                LOG.atInfo()
+                    .addKeyValue("http.request", "GET /notifications")
+                    .addKeyValue("http.request.method", "GET")
+                    .log("Request received"));
 
-    assertThat(new String(encoder.encode(event))).isEqualTo(new String(ecsEncoder.encode(event)));
+    JsonNode line = encode(event);
+
+    assertThat(line.path("http").path("request").asText()).isEqualTo("GET /notifications");
+    assertThat(line.toString()).doesNotContain("\"method\"");
   }
 
   @Test
-  void encode_escapesStringValues() throws IOException {
+  void encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt() throws IOException {
+    ILoggingEvent event =
+        logged(
+            () ->
+                LOG.atInfo()
+                    .addKeyValue("http.request.method", "GET")
+                    .addKeyValue("http.request", "GET /notifications")
+                    .log("Request received"));
+
+    JsonNode line = encode(event);
+
+    assertThat(line.path("http").path("request").path("method").asText()).isEqualTo("GET");
+    assertThat(line.path("http").path("request").isObject()).isTrue();
+  }
+
+  @Test
+  void encode_shouldKeepAnMdcEntryWithAnotherPrefixFlat() throws IOException {
+    MDC.put("service.version", "1.2.3");
+
+    JsonNode line = encode(logged(() -> LOG.info("Started")));
+
+    assertThat(line.path("service.version").asText()).isEqualTo("1.2.3");
+  }
+
+  @Test
+  void encode_shouldEscapeStringValues() throws IOException {
     ILoggingEvent event =
         logged(() -> LOG.atInfo().addKeyValue("event.action", "say \"hi\" \\ there").log("Hi"));
 
@@ -141,7 +232,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_writesANullValueAsJsonNull() throws IOException {
+  void encode_shouldWriteAJsonNull_whenAnEventValueIsNull() throws IOException {
     ILoggingEvent event =
         logged(() -> LOG.atInfo().addKeyValue("event.outcome", (Object) null).log("No outcome"));
 
@@ -151,7 +242,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_writesANonFiniteNumberAsAString() throws IOException {
+  void encode_shouldWriteANonFiniteNumberAsAString() throws IOException {
     ILoggingEvent event =
         logged(
             () ->
@@ -166,7 +257,7 @@ class EcsEventEncoderTest {
     assertThat(line.path("event").path("risk_score").asText()).isEqualTo("Infinity");
   }
 
-  private static ILoggingEvent logged(Runnable logging) {
+  private static ILoggingEvent logged(ThrowingRunnable logging) {
     return loggedBy(EcsEventEncoderTest.class, logging).getFirst();
   }
 

@@ -21,9 +21,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Slf4j
 public class RequestTracingFilter extends OncePerRequestFilter {
 
-  private static final String MDC_TRACE_ID = "trace.id";
+  public static final String MDC_TRACE_ID = "trace.id";
+  public static final String MDC_URL_PATH = "url.path";
+
   private static final String MDC_HTTP_METHOD = "http.request.method";
-  private static final String MDC_URL_FULL = "url.full";
+  private static final String HTTP_RESPONSE_STATUS_CODE = "http.response.status_code";
 
   private final String header;
 
@@ -41,15 +43,13 @@ public class RequestTracingFilter extends OncePerRequestFilter {
         MDC.put(MDC_TRACE_ID, traceId);
       }
       MDC.put(MDC_HTTP_METHOD, request.getMethod());
-      MDC.put(MDC_URL_FULL, request.getRequestURL().toString());
+      MDC.put(MDC_URL_PATH, request.getRequestURI());
 
       chain.doFilter(request, response);
 
-      log.debug(
-          "request completed method={} url={} status={}",
-          request.getMethod(),
-          request.getRequestURL(),
-          response.getStatus());
+      log.atDebug()
+          .addKeyValue(HTTP_RESPONSE_STATUS_CODE, response.getStatus())
+          .log("Request completed");
     } finally {
       MDC.clear();
     }

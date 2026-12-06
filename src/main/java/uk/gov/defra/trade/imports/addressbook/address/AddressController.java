@@ -34,6 +34,8 @@ import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 import uk.gov.defra.trade.imports.addressbook.exceptions.ValidationProblem;
 import uk.gov.defra.trade.imports.addressbook.filter.IdentityHeaderFilter;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * REST API for an organisation's address book. Every operation is path-scoped to an
@@ -163,15 +165,16 @@ public class AddressController {
           List<AddressRole> searchRoles) {
     OrganisationScope.authorise(
         RESOURCE, null, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    log.info(
-        "GET addresses - page {}, pageSize {}, q present {}, countryCodes {}, roles {},"
-            + " searchRoles {}",
-        page,
-        pageSize,
-        q != null,
-        countryCodes,
-        roles,
-        searchRoles);
+    LogFields.withTenantMessage(
+            log.atInfo(),
+            NamedValuesText.of(
+                "page", page,
+                "pageSize", pageSize,
+                "qPresent", q != null,
+                "countryCodes", countryCodes,
+                "roles", roles,
+                "searchRoles", searchRoles))
+        .log("Listing addresses");
     return addressService.list(
         organisationId,
         page,
@@ -236,7 +239,7 @@ public class AddressController {
       @Valid @RequestBody AddressRequest request) {
     OrganisationScope.authorise(
         RESOURCE, null, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    log.info("POST addresses - creating address");
+    log.info("Creating address");
     Address created = addressService.create(request, organisationId);
     URI location =
         ServletUriComponentsBuilder.fromCurrentRequest()
@@ -288,7 +291,7 @@ public class AddressController {
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    log.info("GET addresses/{}", addressId);
+    LogFields.withReference(log.atInfo(), addressId).log("Fetching address");
     Address address =
         addressService
             .get(addressId, organisationId)
@@ -356,7 +359,7 @@ public class AddressController {
       @Valid @RequestBody AddressRequest request) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    log.info("PUT addresses/{}", addressId);
+    LogFields.withReference(log.atInfo(), addressId).log("Replacing address");
     Address updated = addressService.update(addressId, request, organisationId);
     return addressMapper.toResponse(updated);
   }
@@ -403,7 +406,7 @@ public class AddressController {
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    log.info("DELETE addresses/{}", addressId);
+    LogFields.withReference(log.atInfo(), addressId).log("Deleting address");
     addressService.delete(addressId, organisationId);
     return ResponseEntity.noContent().build();
   }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.exceptions.GlobalExceptionHandler;
+import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.filter.IdentityHeaderFilter;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
@@ -69,15 +71,17 @@ class AddressScopingIT extends IntegrationBase {
             IdentityHeaderFilter.class,
             () -> listAddressesAs(ORG_A, ORG_B).andExpect(status().isNotFound()));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .contains(
-            "Organisation mismatch: path orgId "
-                + ORG_A
-                + " is not the caller's organisation "
-                + ORG_B);
+    assertThat(events).singleElement().satisfies(
+        line -> {
+          assertThat(line.getLevel()).isEqualTo(Level.WARN);
+          assertThat(line.getFormattedMessage()).isEqualTo("Refused request");
+          assertThat(CapturedLogs.keyValues(line))
+              .containsExactly(
+                  Map.entry("event.reason", "organisation-mismatch"),
+                  Map.entry("tenant.id", ORG_B),
+                  Map.entry("tenant.message", "pathOrganisation " + ORG_A));
+          assertThat(line.getThrowableProxy()).isNull();
+        });
   }
 
   @Test
@@ -90,11 +94,16 @@ class AddressScopingIT extends IntegrationBase {
             GlobalExceptionHandler.class,
             () -> getAddressAs(ORG_B, ORG_B, id).andExpect(status().isNotFound()));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith("Address " + id + " not found in organisation " + ORG_B);
+    assertThat(events).singleElement().satisfies(
+        line -> {
+          assertThat(line.getLevel()).isEqualTo(Level.WARN);
+          assertThat(line.getFormattedMessage()).isEqualTo("Resource not found");
+          assertThat(CapturedLogs.keyValues(line))
+              .containsExactly(Map.entry("event.reference", id));
+          assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);
+          assertThat(line.getThrowableProxy().getClassName())
+              .isEqualTo(NotFoundException.class.getName());
+        });
   }
 
   private static List<ILoggingEvent> linesLoggedBy(

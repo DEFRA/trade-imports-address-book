@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -187,6 +188,29 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void handleMessageNotReadable_logsTheExceptionClassOnlyWhenItsMessageQuotesAnAddress() {
+    HttpMessageNotReadableException ex =
+        new HttpMessageNotReadableException(
+            "JSON parse error: Unexpected character at '1 High Street'", (Throwable) null);
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleMessageNotReadable(ex));
+
+    assertThat(events)
+        .singleElement()
+        .satisfies(
+            event -> {
+              assertThat(event.getLevel()).isEqualTo(Level.WARN);
+              assertThat(event.getFormattedMessage()).isEqualTo("Malformed request body");
+              assertThat(CapturedLogs.keyValues(event))
+                  .containsExactly(
+                      Map.entry("tenant.message", "exception HttpMessageNotReadableException"));
+              assertThat(event.getThrowableProxy()).isNull();
+            });
+  }
+
+  @Test
   void handleOptimisticLocking_shouldReturn409ConflictProblem() {
     ResponseEntity<Problem> response =
         exceptionHandler.handleOptimisticLocking(new OptimisticLockingFailureException("stale"));
@@ -221,9 +245,17 @@ class GlobalExceptionHandlerTest {
 
     assertThat(events)
         .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith("Address addr-1 not found in organisation org-a");
+        .satisfies(
+            event -> {
+              assertThat(event.getLevel()).isEqualTo(Level.WARN);
+              assertThat(event.getFormattedMessage()).isEqualTo("Resource not found");
+              assertThat(CapturedLogs.keyValues(event))
+                  .containsExactly(Map.entry("event.reference", "addr-1"));
+              CapturedLogs.assertThrowable(
+                  event,
+                  NotFoundException.class.getName(),
+                  "Address addr-1 not found in organisation org-a");
+            });
   }
 
   @Test
@@ -233,15 +265,24 @@ class GlobalExceptionHandlerTest {
             GlobalExceptionHandler.class,
             () ->
                 exceptionHandler.handleNotFoundException(
-                    NotFoundException.organisationMismatch("org-path", "org-header", "Address not found")));
+                    NotFoundException.organisationMismatch(
+                        "addr-1", "address", "org-path", "org-header", "Address not found")));
 
     assertThat(events)
         .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith(
-            "Organisation mismatch: path orgId org-path is not the caller's organisation"
-                + " org-header");
+        .satisfies(
+            event -> {
+              assertThat(event.getFormattedMessage()).isEqualTo("Resource not found");
+              assertThat(CapturedLogs.keyValues(event))
+                  .containsExactly(
+                      Map.entry("event.reference", "addr-1"),
+                      Map.entry("tenant.message", "pathOrganisation org-path, resource address"));
+              CapturedLogs.assertThrowable(
+                  event,
+                  NotFoundException.class.getName(),
+                  "Organisation mismatch: path orgId org-path is not the caller's organisation"
+                      + " org-header");
+            });
   }
 
   @Test
@@ -251,7 +292,8 @@ class GlobalExceptionHandlerTest {
     Problem mismatch =
         exceptionHandler
             .handleNotFoundException(
-                NotFoundException.organisationMismatch("org-path", "org-header", "Address not found"))
+                NotFoundException.organisationMismatch(
+                        "addr-1", "address", "org-path", "org-header", "Address not found"))
             .getBody();
     Problem unknownAddress =
         exceptionHandler
@@ -286,8 +328,9 @@ class GlobalExceptionHandlerTest {
         .singleElement()
         .satisfies(
             event -> {
-              assertThat(event.getFormattedMessage()).contains("[email]");
-              assertThat(event.getFormattedMessage()).doesNotContain("jo.bloggs");
+              assertThat(event.getFormattedMessage()).isEqualTo("Validation error");
+              assertThat(CapturedLogs.keyValues(event))
+                  .containsExactly(Map.entry("tenant.message", "fields email"));
               assertThat(event.getThrowableProxy()).isNull();
             });
   }

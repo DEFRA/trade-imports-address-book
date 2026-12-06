@@ -10,6 +10,8 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
@@ -44,9 +46,11 @@ public class ProxyConfig {
       int proxyPort = proxyUri.getPort();
 
       if (proxyHost == null || proxyPort == -1) {
-        log.warn(
-            "Invalid HTTP_PROXY format: {}. Expected http://host:port",
-            redactCredentials(proxyUrl));
+        LogFields.withTenantMessage(
+                log.atWarn(),
+                NamedValuesText.of(
+                    "proxy", redactCredentials(proxyUrl), "expected", "http://host:port"))
+            .log("Invalid HTTP_PROXY format");
         return;
       }
 
@@ -61,13 +65,16 @@ public class ProxyConfig {
 
       ProxySelector.setDefault(createNonProxyAwareSelector(proxyHost, proxyPort));
 
-      log.info("HTTP proxy configured: {}:{}", proxyHost, proxyPort);
+      LogFields.withTenantMessage(
+              log.atInfo(), NamedValuesText.of("host", proxyHost, "port", proxyPort))
+          .log("HTTP proxy configured");
 
     } catch (IllegalArgumentException e) {
-      log.error(
-          "Failed to parse HTTP_PROXY {}: {}",
-          redactCredentials(proxyUrl),
-          e.getClass().getSimpleName());
+      LogFields.withTenantMessage(
+              log.atError(),
+              NamedValuesText.of(
+                  "proxy", redactCredentials(proxyUrl), "exception", e.getClass().getSimpleName()))
+          .log("Failed to parse HTTP_PROXY");
     }
   }
 
@@ -124,7 +131,10 @@ public class ProxyConfig {
 
       @Override
       public void connectFailed(URI uri, SocketAddress sa, java.io.IOException ioe) {
-        log.debug("Proxy connection failed for {} via {}", uri, sa, ioe);
+        LogFields.withTenantMessage(
+                log.atDebug(), NamedValuesText.of("uri", uri, "proxy", sa))
+            .setCause(ioe)
+            .log("Proxy connection failed");
       }
     };
   }

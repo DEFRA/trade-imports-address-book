@@ -14,6 +14,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class ExternalCallRecorderTest {
 
@@ -50,7 +51,7 @@ class ExternalCallRecorderTest {
     assertThat(lines).hasSize(1);
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.INFO);
-    assertThat(line.getFormattedMessage()).isEqualTo("External call mongodb/find success in 2 ms");
+    assertThat(line.getFormattedMessage()).isEqualTo("External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "mongodb/find")
@@ -60,7 +61,7 @@ class ExternalCallRecorderTest {
   }
 
   @Test
-  void recordFailure_logsOneWarnLineWithTheErrorTypeAndMessageButNoStackTrace() {
+  void recordFailure_logsOneWarnLineCarryingTheCause() {
     IllegalStateException cause = new IllegalStateException("not primary");
 
     List<ILoggingEvent> lines =
@@ -73,9 +74,8 @@ class ExternalCallRecorderTest {
     assertThat(line.getLevel()).isEqualTo(Level.WARN);
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/update")
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", "java.lang.IllegalStateException")
-        .containsEntry("error.message", "not primary");
-    assertThat(line.getThrowableProxy()).isNull();
+        .containsEntry("event.outcome", "failure");
+    assertThat(line.getFormattedMessage()).isEqualTo("External call completed");
+    CapturedLogs.assertThrowable(line, "java.lang.IllegalStateException", "not primary");
   }
 }

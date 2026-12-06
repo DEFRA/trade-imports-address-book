@@ -1,5 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.filter;
 
+import static uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter.MDC_TRACE_ID;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
@@ -11,14 +13,16 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * Enforces the trusted-forwarded-header identity contract on every {@code /organisation/**} request.
@@ -37,9 +41,7 @@ import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 public class IdentityHeaderFilter extends OncePerRequestFilter {
 
   public static final String ORGANISATION_ID_HEADER = "Trade-Imports-Organisation-Id";
-  static final String MDC_ORGANISATION_ID = "organisationId";
 
-  private static final String MDC_TRACE_ID = "trace.id";
   private static final String BAD_REQUEST_TYPE =
       "https://api.cdp.defra.cloud/problems/bad-request";
   private static final String NOT_FOUND_TYPE = "https://api.cdp.defra.cloud/problems/not-found";
@@ -66,34 +68,47 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     String organisationId = request.getHeader(ORGANISATION_ID_HEADER);
     if (isBlank(organisationId)) {
       String detail = "Missing required header " + ORGANISATION_ID_HEADER;
-      reject(response, HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad Request", detail, detail);
+      refuseWithReason(
+          response,
+          HttpStatus.BAD_REQUEST,
+          BAD_REQUEST_TYPE,
+          "Bad Request",
+          detail,
+          "organisation-header-missing");
       return;
     }
     if (!ORGANISATION_ID_VALUE.matcher(organisationId).matches()) {
       String detail = "Invalid " + ORGANISATION_ID_HEADER;
-      reject(response, HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad Request", detail, detail);
+      refuseWithReason(
+          response,
+          HttpStatus.BAD_REQUEST,
+          BAD_REQUEST_TYPE,
+          "Bad Request",
+          detail,
+          "organisation-header-malformed");
       return;
     }
 
     String pathOrgId = extractPathOrganisationId(organisationRequestPath(request));
     if (pathOrgId != null && !organisationId.equals(pathOrgId)) {
-      NotFoundException refusal =
-          NotFoundException.organisationMismatch(pathOrgId, organisationId, "Resource not found");
-      reject(
+      refuseWithOrganisation(
           response,
           HttpStatus.NOT_FOUND,
           NOT_FOUND_TYPE,
           "Resource Not Found",
-          refusal.detail(),
-          refusal.getMessage());
+          "Resource not found",
+          "organisation-mismatch",
+          organisationId,
+          "pathOrganisation",
+          pathOrgId);
       return;
     }
 
     try {
-      MDC.put(MDC_ORGANISATION_ID, organisationId);
+      MDC.put(LogFields.TENANT_ID, organisationId);
       chain.doFilter(request, response);
     } finally {
-      MDC.remove(MDC_ORGANISATION_ID);
+      MDC.remove(LogFields.TENANT_ID);
     }
   }
 
@@ -126,7 +141,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     return path != null && path.startsWith("/organisation/");
   }
 
-  private void reject(
+  private void refuseWithReason(
       HttpServletResponse response,
       HttpStatus status,
       String type,
@@ -134,8 +149,49 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       String detail,
       String reason)
       throws IOException {
+    reject(
+        response,
+        status,
+        type,
+        title,
+        detail,
+        log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason));
+  }
+
+  private void refuseWithOrganisation(
+      HttpServletResponse response,
+      HttpStatus status,
+      String type,
+      String title,
+      String detail,
+      String reason,
+      String organisationId,
+      Object... namedValues)
+      throws IOException {
+    reject(
+        response,
+        status,
+        type,
+        title,
+        detail,
+        log.atWarn()
+            .addKeyValue(LogFields.EVENT_REASON, reason)
+            .addKeyValue(LogFields.TENANT_ID, organisationId),
+        namedValues);
+  }
+
+  private void reject(
+      HttpServletResponse response,
+      HttpStatus status,
+      String type,
+      String title,
+      String detail,
+      LoggingEventBuilder refusalLine,
+      Object... namedValues)
+      throws IOException {
     String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Rejected /organisation request: {} (trace: {})", reason, traceId);
+    LogFields.withTenantMessage(refusalLine, NamedValuesText.of(namedValues))
+        .log("Refused request");
 
     Problem problem = new Problem(type, title, status.value(), detail, traceId);
 

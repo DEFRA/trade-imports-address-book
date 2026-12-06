@@ -83,8 +83,11 @@ class ProxyConfigTest {
         .isNotEmpty()
         .allSatisfy(
             event -> {
-              assertThat(event.getFormattedMessage())
+              assertThat(String.valueOf(CapturedLogs.keyValues(event).get("tenant.message")))
                   .contains("***@")
+                  .doesNotContain("proxy-user")
+                  .doesNotContain("password");
+              assertThat(event.getFormattedMessage())
                   .doesNotContain("proxy-user")
                   .doesNotContain("password");
               assertThat(event.getThrowableProxy()).isNull();

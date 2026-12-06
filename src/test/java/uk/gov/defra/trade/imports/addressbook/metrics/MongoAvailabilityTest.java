@@ -12,7 +12,9 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.mongodb.ServerAddress;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class MongoAvailabilityTest {
 
@@ -108,7 +110,9 @@ class MongoAvailabilityTest {
     assertThat(lines).hasSize(1);
     assertThat(lines.getFirst().getLevel()).isEqualTo(Level.WARN);
     assertThat(lines.getFirst().getFormattedMessage())
-        .isEqualTo("MongoDB is unavailable, servers [mongo-1:27017, mongo-2:27017]");
+        .isEqualTo("MongoDB is unavailable, no server accepts writes");
+    assertThat(CapturedLogs.keyValues(lines.getFirst()))
+        .containsExactly(Map.entry("tenant.message", "servers mongo-1:27017,mongo-2:27017"));
     assertThat(lines.getFirst().getThrowableProxy().getMessage()).isEqualTo("refused");
   }
 
@@ -127,9 +131,9 @@ class MongoAvailabilityTest {
     assertThat(lines).hasSize(1);
     assertThat(lines.getFirst().getLevel()).isEqualTo(Level.WARN);
     assertThat(lines.getFirst().getFormattedMessage())
-        .isEqualTo(
-            "MongoDB is unavailable: servers [mongo-1:27017, mongo-2:27017] are connected but"
-                + " none accepts writes");
+        .isEqualTo("MongoDB is unavailable, no server accepts writes");
+    assertThat(CapturedLogs.keyValues(lines.getFirst()))
+        .containsExactly(Map.entry("tenant.message", "servers mongo-1:27017,mongo-2:27017"));
   }
 
   @Test
@@ -144,8 +148,9 @@ class MongoAvailabilityTest {
 
     assertThat(lines).hasSize(1);
     assertThat(lines.getFirst().getLevel()).isEqualTo(Level.INFO);
-    assertThat(lines.getFirst().getFormattedMessage())
-        .isEqualTo("MongoDB is available, servers [mongo-1:27017, mongo-2:27017]");
+    assertThat(lines.getFirst().getFormattedMessage()).isEqualTo("MongoDB is available");
+    assertThat(CapturedLogs.keyValues(lines.getFirst()))
+        .containsExactly(Map.entry("tenant.message", "servers mongo-1:27017,mongo-2:27017"));
   }
 
   @Test
@@ -164,9 +169,9 @@ class MongoAvailabilityTest {
     assertThat(lines).hasSize(1);
     assertThat(lines.getFirst().getLevel()).isEqualTo(Level.WARN);
     assertThat(lines.getFirst().getFormattedMessage())
-        .isEqualTo(
-            "MongoDB availability is unknown until every server is checked, servers"
-                + " [mongo-1:27017, mongo-2:27017]");
+        .isEqualTo("MongoDB availability is unknown until every server is checked");
+    assertThat(CapturedLogs.keyValues(lines.getFirst()))
+        .containsExactly(Map.entry("tenant.message", "servers mongo-1:27017,mongo-2:27017"));
   }
 
   @Test
