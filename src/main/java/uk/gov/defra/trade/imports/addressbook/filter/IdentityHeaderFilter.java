@@ -91,16 +91,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
 
     String pathOrgId = extractPathOrganisationId(organisationRequestPath(request));
     if (pathOrgId != null && !organisationId.equals(pathOrgId)) {
-      refuseWithOrganisation(
-          response,
-          HttpStatus.NOT_FOUND,
-          NOT_FOUND_TYPE,
-          "Resource Not Found",
-          "Resource not found",
-          "organisation-mismatch",
-          organisationId,
-          "pathOrganisation",
-          pathOrgId);
+      refuseOrganisationMismatch(response, organisationId, pathOrgId);
       return;
     }
 
@@ -158,26 +149,20 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
         log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason));
   }
 
-  private void refuseWithOrganisation(
-      HttpServletResponse response,
-      HttpStatus status,
-      String type,
-      String title,
-      String detail,
-      String reason,
-      String organisationId,
-      Object... namedValues)
+  private void refuseOrganisationMismatch(
+      HttpServletResponse response, String organisationId, String pathOrganisation)
       throws IOException {
     reject(
         response,
-        status,
-        type,
-        title,
-        detail,
+        HttpStatus.NOT_FOUND,
+        NOT_FOUND_TYPE,
+        "Resource Not Found",
+        "Resource not found",
         log.atWarn()
-            .addKeyValue(LogFields.EVENT_REASON, reason)
+            .addKeyValue(LogFields.EVENT_REASON, "organisation-mismatch")
             .addKeyValue(LogFields.TENANT_ID, organisationId),
-        namedValues);
+        "pathOrganisation",
+        pathOrganisation);
   }
 
   private void reject(

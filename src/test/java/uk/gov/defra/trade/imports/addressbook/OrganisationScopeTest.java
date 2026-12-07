@@ -2,6 +2,7 @@ package uk.gov.defra.trade.imports.addressbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import org.junit.jupiter.api.Test;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
@@ -12,7 +13,10 @@ class OrganisationScopeTest {
 
   @Test
   void authorise_allowsAMatchingOrganisation() {
-    OrganisationScope.authorise("address", "abc", "org-1", "org-1", NOT_FOUND_MESSAGE);
+    assertThatNoException()
+        .isThrownBy(
+            () ->
+                OrganisationScope.authorise("address", "abc", "org-1", "org-1", NOT_FOUND_MESSAGE));
   }
 
   @Test

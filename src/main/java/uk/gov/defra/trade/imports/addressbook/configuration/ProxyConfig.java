@@ -24,6 +24,7 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class ProxyConfig {
 
+  private static final String PROXY = "proxy";
   static final String NON_PROXY_HOSTS = "localhost|127.*|[::1]|*.cdp-int.defra.cloud";
 
   private final String httpProxy;
@@ -49,7 +50,7 @@ public class ProxyConfig {
         LogFields.withTenantMessage(
                 log.atWarn(),
                 NamedValuesText.of(
-                    "proxy", redactCredentials(proxyUrl), "expected", "http://host:port"))
+                    PROXY, redactCredentials(proxyUrl), "expected", "http://host:port"))
             .log("Invalid HTTP_PROXY format");
         return;
       }
@@ -73,7 +74,7 @@ public class ProxyConfig {
       LogFields.withTenantMessage(
               log.atError(),
               NamedValuesText.of(
-                  "proxy", redactCredentials(proxyUrl), "exception", e.getClass().getSimpleName()))
+                  PROXY, redactCredentials(proxyUrl), "exception", e.getClass().getSimpleName()))
           .log("Failed to parse HTTP_PROXY");
     }
   }
@@ -132,7 +133,7 @@ public class ProxyConfig {
       @Override
       public void connectFailed(URI uri, SocketAddress sa, java.io.IOException ioe) {
         LogFields.withTenantMessage(
-                log.atDebug(), NamedValuesText.of("uri", uri, "proxy", sa))
+                log.atDebug(), NamedValuesText.of("uri", uri, PROXY, sa))
             .setCause(ioe)
             .log("Proxy connection failed");
       }
