@@ -1,4 +1,4 @@
-export const SERVICE_NAME = 'trade-imports-address-book'
+const SERVICE_NAME = 'trade-imports-address-book'
 
 export const SERVICE = { serviceName: SERVICE_NAME, serviceVersion: 'test' }
 

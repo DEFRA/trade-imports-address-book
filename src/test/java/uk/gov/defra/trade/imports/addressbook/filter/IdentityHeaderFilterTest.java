@@ -1,7 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -148,7 +148,7 @@ class IdentityHeaderFilterTest {
   @Test
   void badRequestBodyCarriesTraceIdFromMdc() throws Exception {
     // Given
-    MDC.put(MDC_TRACE_ID, "trace-abc-123");
+    MDC.put(TRACE_ID, "trace-abc-123");
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/organisation/org-1/addresses");
     request.setServletPath("/organisation/org-1/addresses");
     MockHttpServletResponse response = new MockHttpServletResponse();

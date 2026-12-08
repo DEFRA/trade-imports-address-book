@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.addressbook.exceptions;
 
-import static uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,7 +42,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ValidationProblem> handleValidationException(
       MethodArgumentNotValidException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     Map<String, List<String>> errors = new LinkedHashMap<>();
     for (FieldError error : ex.getBindingResult().getFieldErrors()) {
       errors
@@ -69,7 +69,7 @@ public class GlobalExceptionHandler {
    */
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ResponseEntity<Problem> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("parameter", ex.getName()))
         .setCause(ex)
         .log("Malformed parameter");
@@ -87,7 +87,7 @@ public class GlobalExceptionHandler {
   /** Malformed JSON request body — 400 bad-request, NO errors map. */
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<Problem> handleMessageNotReadable(HttpMessageNotReadableException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     LogFields.withExceptionClass(log.atWarn(), ex).log("Malformed request body");
 
     return problemResponse(
@@ -103,7 +103,7 @@ public class GlobalExceptionHandler {
   /** Concurrent update conflict — 409 conflict. */
   @ExceptionHandler(OptimisticLockingFailureException.class)
   public ResponseEntity<Problem> handleOptimisticLocking(OptimisticLockingFailureException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     log.atWarn().setCause(ex).log("Optimistic locking failure");
 
     return problemResponse(
@@ -119,7 +119,7 @@ public class GlobalExceptionHandler {
   /** Malformed request that never reached body validation — 400 bad-request, NO errors map. */
   @ExceptionHandler(BadRequestException.class)
   public ResponseEntity<Problem> handleBadRequestException(BadRequestException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     log.atWarn().setCause(ex).log("Bad request");
 
     return problemResponse(
@@ -130,7 +130,7 @@ public class GlobalExceptionHandler {
   /** Unknown / cross-org id, or a PUT on a tombstone — 404 not-found. */
   @ExceptionHandler(NotFoundException.class)
   public ResponseEntity<Problem> handleNotFoundException(NotFoundException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     LogFields.withTenantMessage(
             LogFields.withReference(log.atWarn(), ex.resourceId()),
             NamedValuesText.of(
@@ -147,7 +147,7 @@ public class GlobalExceptionHandler {
   /** Unexpected error — 500 internal-error. */
   @ExceptionHandler(RuntimeException.class)
   public ResponseEntity<Problem> handleException(RuntimeException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     log.atError().setCause(ex).log("Unexpected error");
 
     return problemResponse(

@@ -13,6 +13,11 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_REQUEST_METHOD;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_RESPONSE_STATUS_CODE;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
+
 /**
  * Populates MDC with request tracing metadata for ECS structured logging.
  */
@@ -20,12 +25,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @Slf4j
 public class RequestTracingFilter extends OncePerRequestFilter {
-
-  public static final String MDC_TRACE_ID = "trace.id";
-  public static final String MDC_URL_PATH = "url.path";
-
-  private static final String MDC_HTTP_METHOD = "http.request.method";
-  private static final String HTTP_RESPONSE_STATUS_CODE = "http.response.status_code";
 
   private final String header;
 
@@ -40,10 +39,10 @@ public class RequestTracingFilter extends OncePerRequestFilter {
     try {
       String traceId = request.getHeader(header);
       if (traceId != null && !traceId.isBlank()) {
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
       }
-      MDC.put(MDC_HTTP_METHOD, request.getMethod());
-      MDC.put(MDC_URL_PATH, request.getRequestURI());
+      MDC.put(HTTP_REQUEST_METHOD, request.getMethod());
+      MDC.put(URL_PATH, request.getRequestURI());
 
       chain.doFilter(request, response);
 

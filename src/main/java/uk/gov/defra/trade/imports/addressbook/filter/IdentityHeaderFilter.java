@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.addressbook.filter;
 
-import static uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -174,7 +174,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       LoggingEventBuilder refusalLine,
       Object... namedValues)
       throws IOException {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     LogFields.withTenantMessage(refusalLine, NamedValuesText.of(namedValues))
         .log("Refused request");
 

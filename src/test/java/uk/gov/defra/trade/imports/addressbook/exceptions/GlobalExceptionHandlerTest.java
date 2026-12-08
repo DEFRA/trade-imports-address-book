@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.addressbook.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -43,7 +44,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleValidationException_shouldReturn400WithAnErrorsMapKeyedByFieldAndTraceId() {
-    MDC.put("trace.id", "trace-abc");
+    MDC.put(TRACE_ID, "trace-abc");
 
     ResponseEntity<ValidationProblem> response =
         exceptionHandler.handleValidationException(
@@ -83,7 +84,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleBadRequestException_shouldReturnDistinct400ShapeWithNoErrorsMap() {
-    MDC.put("trace.id", "trace-xyz");
+    MDC.put(TRACE_ID, "trace-xyz");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleBadRequestException(
@@ -104,7 +105,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleValidationException_andBadRequestException_shouldProduceDistinct400Shapes() {
-    MDC.put("trace.id", "trace-shared");
+    MDC.put(TRACE_ID, "trace-shared");
 
     ValidationProblem validation =
         exceptionHandler
@@ -124,7 +125,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleNotFoundException_shouldReturn404ProblemJsonWithTraceId() {
-    MDC.put("trace.id", "trace-404");
+    MDC.put(TRACE_ID, "trace-404");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleNotFoundException(
@@ -172,7 +173,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleMessageNotReadable_shouldReturn400BadRequestProblem() {
-    MDC.put("trace.id", "trace-malformed");
+    MDC.put(TRACE_ID, "trace-malformed");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleMessageNotReadable(
@@ -287,7 +288,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleNotFoundException_answersAnOrganisationMismatchWithTheUnknownAddressBody() {
-    MDC.put("trace.id", "trace-404");
+    MDC.put(TRACE_ID, "trace-404");
 
     Problem mismatch =
         exceptionHandler
