@@ -18,9 +18,6 @@ import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_RESP
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
 
-/**
- * Populates MDC with request tracing metadata for ECS structured logging.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @Slf4j
