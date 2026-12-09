@@ -25,6 +25,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class GlobalExceptionHandlerTest {
@@ -189,7 +190,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void handleMessageNotReadable_logsTheExceptionClassOnlyWhenItsMessageQuotesAnAddress() {
+  void handleMessageNotReadable_logsTheStandInWithoutTheQuotedInput() {
     HttpMessageNotReadableException ex =
         new HttpMessageNotReadableException(
             "JSON parse error: Unexpected character at '1 High Street'", (Throwable) null);
@@ -204,10 +205,15 @@ class GlobalExceptionHandlerTest {
             event -> {
               assertThat(event.getLevel()).isEqualTo(Level.WARN);
               assertThat(event.getFormattedMessage()).isEqualTo("Malformed request body");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(
-                      Map.entry("tenant.message", "exception HttpMessageNotReadableException"));
-              assertThat(event.getThrowableProxy()).isNull();
+              assertThat(CapturedLogs.keyValues(event)).isEmpty();
+              assertThat(event.getThrowableProxy().getClassName())
+                  .isEqualTo(ExceptionWithoutInput.class.getName());
+              assertThat(event.getThrowableProxy().getMessage())
+                  .isEqualTo(
+                      "Exception whose message can quote its input: "
+                          + HttpMessageNotReadableException.class.getName());
+              assertThat(event.getThrowableProxy().getCause()).isNull();
+              assertThat(event.getThrowableProxy().getMessage()).doesNotContain("1 High Street");
             });
   }
 

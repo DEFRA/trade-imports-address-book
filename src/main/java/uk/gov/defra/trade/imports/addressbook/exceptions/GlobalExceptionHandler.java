@@ -18,6 +18,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
@@ -88,7 +89,9 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<Problem> handleMessageNotReadable(HttpMessageNotReadableException ex) {
     String traceId = MDC.get(TRACE_ID);
-    LogFields.withExceptionClass(log.atWarn(), ex).log("Malformed request body");
+    log.atWarn()
+        .setCause(ExceptionWithoutInput.standingInFor(ex))
+        .log("Malformed request body");
 
     return problemResponse(
         HttpStatus.BAD_REQUEST,
