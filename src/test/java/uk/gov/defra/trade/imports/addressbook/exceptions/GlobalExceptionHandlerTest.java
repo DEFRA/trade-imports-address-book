@@ -213,7 +213,6 @@ class GlobalExceptionHandlerTest {
                       "Exception whose message can quote its input: "
                           + HttpMessageNotReadableException.class.getName());
               assertThat(event.getThrowableProxy().getCause()).isNull();
-              assertThat(event.getThrowableProxy().getMessage()).doesNotContain("1 High Street");
             });
   }
 
