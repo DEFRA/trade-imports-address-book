@@ -23,10 +23,10 @@ import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
 @Slf4j
 public class RequestTracingFilter extends OncePerRequestFilter {
 
-  private final String header;
+  private final String traceIdHeaderName;
 
-  RequestTracingFilter(@Value("${cdp.tracing.header-name}") String header) {
-    this.header = header;
+  RequestTracingFilter(@Value("${cdp.tracing.header-name}") String traceIdHeaderName) {
+    this.traceIdHeaderName = traceIdHeaderName;
   }
 
   @Override
@@ -34,7 +34,7 @@ public class RequestTracingFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     try {
-      String traceId = request.getHeader(header);
+      String traceId = request.getHeader(traceIdHeaderName);
       if (traceId != null && !traceId.isBlank()) {
         MDC.put(TRACE_ID, traceId);
       }
