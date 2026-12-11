@@ -72,7 +72,7 @@ public class GlobalExceptionHandler {
   public ResponseEntity<Problem> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
     String traceId = MDC.get(TRACE_ID);
     LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("parameter", ex.getName()))
-        .setCause(ex)
+        .setCause(ExceptionWithoutInput.standingInFor(ex))
         .log("Malformed parameter");
 
     return problemResponse(
