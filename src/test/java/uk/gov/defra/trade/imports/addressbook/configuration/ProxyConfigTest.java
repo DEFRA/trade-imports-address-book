@@ -72,7 +72,7 @@ class ProxyConfigTest {
         "proxy-user:s3cret-password@proxy.example:3128",
         "http://proxy-user:s3cret@password@proxy.example:3128"
       })
-  void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithoutCredentialsOrThrowable(
+  void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithNoPartOfTheUserInfoInTheLine(
       String proxyUrl) {
     ProxyConfig config = new ProxyConfig(proxyUrl);
 
@@ -90,7 +90,10 @@ class ProxyConfigTest {
               assertThat(event.getFormattedMessage())
                   .doesNotContain("proxy-user")
                   .doesNotContain("password");
-              assertThat(event.getThrowableProxy()).isNull();
+              assertThat(CapturedLogs.asWrittenByEcsEncoder(event).toString())
+                  .doesNotContain("proxy-user")
+                  .doesNotContain("password")
+                  .doesNotContain("s3cret");
             });
   }
 
