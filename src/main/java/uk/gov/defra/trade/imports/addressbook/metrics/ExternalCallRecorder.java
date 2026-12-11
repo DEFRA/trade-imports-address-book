@@ -36,7 +36,13 @@ public class ExternalCallRecorder {
    */
   public void recordSuccess(String dependency, String operation, Duration elapsed) {
     recordMeters(dependency, operation, elapsed, 0);
-    logCall(Level.INFO, dependency + "/" + operation, "success", elapsed, null);
+    logCall(
+        Level.INFO,
+        dependency + "/" + operation,
+        "success",
+        elapsed,
+        null,
+        "External call succeeded");
   }
 
   /**
@@ -50,7 +56,13 @@ public class ExternalCallRecorder {
   public void recordFailure(
       String dependency, String operation, Duration elapsed, Throwable cause) {
     recordMeters(dependency, operation, elapsed, 1);
-    logCall(Level.WARN, dependency + "/" + operation, "failure", elapsed, cause);
+    logCall(
+        Level.WARN,
+        dependency + "/" + operation,
+        "failure",
+        elapsed,
+        cause,
+        "External call failed");
   }
 
   private void recordMeters(String dependency, String operation, Duration elapsed, int failure) {
@@ -63,7 +75,12 @@ public class ExternalCallRecorder {
   }
 
   private static void logCall(
-      Level level, String action, String outcome, Duration elapsed, Throwable cause) {
+      Level level,
+      String action,
+      String outcome,
+      Duration elapsed,
+      Throwable cause,
+      String message) {
     LoggingEventBuilder line =
         log.atLevel(level)
             .addKeyValue(LogFields.EVENT_CATEGORY, "external-call")
@@ -73,6 +90,6 @@ public class ExternalCallRecorder {
     if (cause != null) {
       line.setCause(cause);
     }
-    line.log("External call completed");
+    line.log(message);
   }
 }

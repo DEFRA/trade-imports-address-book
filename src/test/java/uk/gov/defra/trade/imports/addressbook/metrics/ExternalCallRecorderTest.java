@@ -51,7 +51,7 @@ class ExternalCallRecorderTest {
     assertThat(lines).hasSize(1);
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.INFO);
-    assertThat(line.getFormattedMessage()).isEqualTo("External call completed");
+    assertThat(line.getFormattedMessage()).isEqualTo("External call succeeded");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "mongodb/find")
@@ -75,7 +75,7 @@ class ExternalCallRecorderTest {
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/update")
         .containsEntry("event.outcome", "failure");
-    assertThat(line.getFormattedMessage()).isEqualTo("External call completed");
+    assertThat(line.getFormattedMessage()).isEqualTo("External call failed");
     CapturedLogs.assertCause(line, IllegalStateException.class, "not primary");
   }
 }
