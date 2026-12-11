@@ -77,7 +77,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   }
 
   @Test
-  void theConsoleWritesAFailedCallLineWithTheErrorTypeAndMessageAndTheStackTrace()
+  void theConsoleWritesAFailedCallLineWithTheErrorTypeAndMessage()
       throws Exception {
     CapturedConsole console = captureSystemOut();
     try (console) {
@@ -94,7 +94,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
     assertThat(failedFind.path("error.type").asText())
         .isEqualTo("com.mongodb.MongoCommandException");
     assertThat(failedFind.path("error.message").asText()).contains("$notAnOperator");
-    assertThat(failedFind.path("error.stack_trace").asText()).contains("MongoCommandException");
+    assertThat(failedFind.has("error.stack_trace")).isFalse();
   }
 
   private static JsonNode consoleLineWithAction(String action, CapturedConsole console)
