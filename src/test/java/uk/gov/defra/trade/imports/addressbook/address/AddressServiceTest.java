@@ -37,6 +37,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mapstruct.factory.Mappers;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -111,9 +112,8 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.create(request, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Created address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(new CapturedLogs.LoggedLine("Created address", STORED_ADDRESS_ID, null));
   }
 
   @Test
@@ -326,9 +326,8 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.update(STORED_ADDRESS_ID, request, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Updated address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(new CapturedLogs.LoggedLine("Updated address", STORED_ADDRESS_ID, null));
   }
 
   @Test
@@ -340,9 +339,9 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.delete(STORED_ADDRESS_ID, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Soft-deleted address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine("Soft-deleted address", STORED_ADDRESS_ID, null));
   }
 
   @Test
@@ -353,14 +352,10 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.delete(STORED_ADDRESS_ID, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
+    assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
-            "Address "
-                + STORED_ADDRESS_ID
-                + " in organisation "
-                + ORG
-                + " already deleted, left unchanged");
+            new CapturedLogs.LoggedLine(
+                "Address already deleted, left unchanged", STORED_ADDRESS_ID, null));
   }
 
   @Test

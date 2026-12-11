@@ -34,6 +34,8 @@ import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 import uk.gov.defra.trade.imports.addressbook.exceptions.ValidationProblem;
 import uk.gov.defra.trade.imports.addressbook.filter.IdentityHeaderFilter;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * REST API for an organisation's transporters. Every operation is path-scoped to an {@code orgId}
@@ -163,15 +165,16 @@ public class TransporterController {
           List<TransporterType> searchTypes) {
     OrganisationScope.authorise(
         RESOURCE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
-    log.info(
-        "GET transporters - page {}, pageSize {}, q present {}, countryCodes {}, types {},"
-            + " searchTypes {}",
-        page,
-        pageSize,
-        q != null,
-        countryCodes,
-        types,
-        searchTypes);
+    LogFields.withTenantMessage(
+            log.atInfo(),
+            NamedValuesText.of(
+                "page", page,
+                "pageSize", pageSize,
+                "qPresent", q != null,
+                "countryCodes", countryCodes,
+                "types", types,
+                "searchTypes", searchTypes))
+        .log("Listing transporters");
     return transporterService.list(
         organisationId,
         page,
@@ -236,7 +239,7 @@ public class TransporterController {
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
         RESOURCE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
-    log.info("POST transporters - creating transporter");
+    log.info("Creating transporter");
     Transporter created = transporterService.create(request, organisationId);
     URI location =
         ServletUriComponentsBuilder.fromCurrentRequest()
@@ -292,7 +295,7 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    log.info("GET transporters/{}", transporterId);
+    LogFields.withReference(log.atInfo(), transporterId).log("Fetching transporter");
     Transporter transporter =
         transporterService
             .get(transporterId, organisationId)
@@ -364,7 +367,7 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    log.info("PUT transporters/{}", transporterId);
+    LogFields.withReference(log.atInfo(), transporterId).log("Replacing transporter");
     Transporter updated = transporterService.update(transporterId, request, organisationId);
     return transporterMapper.toResponse(updated);
   }
@@ -416,7 +419,7 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    log.info("DELETE transporters/{}", transporterId);
+    LogFields.withReference(log.atInfo(), transporterId).log("Deleting transporter");
     transporterService.delete(transporterId, organisationId);
     return ResponseEntity.noContent().build();
   }

@@ -3,7 +3,9 @@ package uk.gov.defra.trade.imports.addressbook.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -23,6 +25,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class GlobalExceptionHandlerTest {
@@ -42,7 +46,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleValidationException_shouldReturn400WithAnErrorsMapKeyedByFieldAndTraceId() {
-    MDC.put("trace.id", "trace-abc");
+    MDC.put(TRACE_ID, "trace-abc");
 
     ResponseEntity<ValidationProblem> response =
         exceptionHandler.handleValidationException(
@@ -82,7 +86,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleBadRequestException_shouldReturnDistinct400ShapeWithNoErrorsMap() {
-    MDC.put("trace.id", "trace-xyz");
+    MDC.put(TRACE_ID, "trace-xyz");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleBadRequestException(
@@ -103,7 +107,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleValidationException_andBadRequestException_shouldProduceDistinct400Shapes() {
-    MDC.put("trace.id", "trace-shared");
+    MDC.put(TRACE_ID, "trace-shared");
 
     ValidationProblem validation =
         exceptionHandler
@@ -123,7 +127,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleNotFoundException_shouldReturn404ProblemJsonWithTraceId() {
-    MDC.put("trace.id", "trace-404");
+    MDC.put(TRACE_ID, "trace-404");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleNotFoundException(
@@ -171,7 +175,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void handleMessageNotReadable_shouldReturn400BadRequestProblem() {
-    MDC.put("trace.id", "trace-malformed");
+    MDC.put(TRACE_ID, "trace-malformed");
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleMessageNotReadable(
@@ -184,6 +188,51 @@ class GlobalExceptionHandlerTest {
     assertThat(body.type())
         .isEqualTo("https://api.cdp.defra.cloud/problems/bad-request");
     assertThat(body.traceId()).isEqualTo("trace-malformed");
+  }
+
+  @Test
+  void handleMessageNotReadable_logsTheStandInWithoutTheQuotedInput() {
+    HttpMessageNotReadableException ex =
+        new HttpMessageNotReadableException(
+            "JSON parse error: Unexpected character at '1 High Street'", (Throwable) null);
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleMessageNotReadable(ex));
+
+    ILoggingEvent line =
+        CapturedLogs.assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Malformed request body",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + HttpMessageNotReadableException.class.getName());
+    assertThat(line.getThrowableProxy().getCause()).isNull();
+  }
+
+  @Test
+  void handleTypeMismatch_shouldLogTheStandInAndNoValue() {
+    MethodArgumentTypeMismatchException ex =
+        new MethodArgumentTypeMismatchException(
+            "rejected-page-value", Integer.class, "page", validationTargetParameter(), null);
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleTypeMismatch(ex));
+
+    ILoggingEvent line =
+        CapturedLogs.assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Malformed parameter",
+            Map.of("tenant.message", NamedValuesText.of("parameter", "page")),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentTypeMismatchException.class.getName());
+    assertThat(CapturedLogs.asWrittenByEcsEncoder(line).toString())
+        .doesNotContain("rejected-page-value");
   }
 
   @Test
@@ -219,11 +268,13 @@ class GlobalExceptionHandlerTest {
                 exceptionHandler.handleNotFoundException(
                     NotFoundException.addressNotFound("addr-1", "org-a")));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith("Address addr-1 not found in organisation org-a");
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Resource not found",
+        Map.of("event.reference", "addr-1"),
+        NotFoundException.class,
+        "Address addr-1 not found in organisation org-a");
   }
 
   @Test
@@ -233,25 +284,30 @@ class GlobalExceptionHandlerTest {
             GlobalExceptionHandler.class,
             () ->
                 exceptionHandler.handleNotFoundException(
-                    NotFoundException.organisationMismatch("org-path", "org-header", "Address not found")));
+                    NotFoundException.organisationMismatch(
+                        "addr-1", "address", "org-path", "org-header", "Address not found")));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith(
-            "Organisation mismatch: path orgId org-path is not the caller's organisation"
-                + " org-header");
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Resource not found",
+        Map.of(
+            "event.reference", "addr-1",
+            "tenant.message", "pathOrganisation org-path, resource address"),
+        NotFoundException.class,
+        "Organisation mismatch: path orgId org-path is not the caller's organisation"
+            + " org-header");
   }
 
   @Test
   void handleNotFoundException_answersAnOrganisationMismatchWithTheUnknownAddressBody() {
-    MDC.put("trace.id", "trace-404");
+    MDC.put(TRACE_ID, "trace-404");
 
     Problem mismatch =
         exceptionHandler
             .handleNotFoundException(
-                NotFoundException.organisationMismatch("org-path", "org-header", "Address not found"))
+                NotFoundException.organisationMismatch(
+                        "addr-1", "address", "org-path", "org-header", "Address not found"))
             .getBody();
     Problem unknownAddress =
         exceptionHandler
@@ -282,14 +338,8 @@ class GlobalExceptionHandlerTest {
                 exceptionHandler.handleValidationException(
                     new MethodArgumentNotValidException(validationTargetParameter(), bindingResult)));
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getFormattedMessage()).contains("[email]");
-              assertThat(event.getFormattedMessage()).doesNotContain("jo.bloggs");
-              assertThat(event.getThrowableProxy()).isNull();
-            });
+    CapturedLogs.assertOneLineWithFields(
+        events, Level.WARN, "Validation error", Map.of("tenant.message", "fields email"));
   }
 
   @SuppressWarnings("unused")

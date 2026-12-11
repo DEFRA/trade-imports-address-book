@@ -13,22 +13,20 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Populates MDC with request tracing metadata for ECS structured logging.
- */
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_REQUEST_METHOD;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_RESPONSE_STATUS_CODE;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
+
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @Slf4j
 public class RequestTracingFilter extends OncePerRequestFilter {
 
-  private static final String MDC_TRACE_ID = "trace.id";
-  private static final String MDC_HTTP_METHOD = "http.request.method";
-  private static final String MDC_URL_FULL = "url.full";
+  private final String traceIdHeaderName;
 
-  private final String header;
-
-  RequestTracingFilter(@Value("${cdp.tracing.header-name}") String header) {
-    this.header = header;
+  RequestTracingFilter(@Value("${cdp.tracing.header-name}") String traceIdHeaderName) {
+    this.traceIdHeaderName = traceIdHeaderName;
   }
 
   @Override
@@ -36,20 +34,18 @@ public class RequestTracingFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     try {
-      String traceId = request.getHeader(header);
+      String traceId = request.getHeader(traceIdHeaderName);
       if (traceId != null && !traceId.isBlank()) {
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
       }
-      MDC.put(MDC_HTTP_METHOD, request.getMethod());
-      MDC.put(MDC_URL_FULL, request.getRequestURL().toString());
+      MDC.put(HTTP_REQUEST_METHOD, request.getMethod());
+      MDC.put(URL_PATH, request.getRequestURI());
 
       chain.doFilter(request, response);
 
-      log.debug(
-          "request completed method={} url={} status={}",
-          request.getMethod(),
-          request.getRequestURL(),
-          response.getStatus());
+      log.atDebug()
+          .addKeyValue(HTTP_RESPONSE_STATUS_CODE, response.getStatus())
+          .log("Request completed");
     } finally {
       MDC.clear();
     }

@@ -16,6 +16,7 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 
 /** Lists, creates, reads, updates and soft-deletes an organisation's addresses. */
@@ -116,7 +117,7 @@ public class AddressService {
 
     Address saved = repository.save(address);
     addressMetrics.countChange(AddressMetrics.Change.CREATE);
-    log.info("Created address {} in organisation {}", saved.getId(), organisationId);
+    LogFields.withReference(log.atInfo(), saved.getId()).log("Created address");
     return saved;
   }
 
@@ -165,7 +166,7 @@ public class AddressService {
 
     Address saved = repository.save(existing);
     addressMetrics.countChange(AddressMetrics.Change.UPDATE);
-    log.info("Updated address {} in organisation {}", saved.getId(), organisationId);
+    LogFields.withReference(log.atInfo(), saved.getId()).log("Updated address");
     return saved;
   }
 
@@ -185,13 +186,13 @@ public class AddressService {
             .orElseThrow(() -> NotFoundException.addressNotFound(id, organisationId));
 
     if (existing.getStatus() == AddressStatus.DELETED) {
-      log.info("Address {} in organisation {} already deleted, left unchanged", id, organisationId);
+      LogFields.withReference(log.atInfo(), id).log("Address already deleted, left unchanged");
       return;
     }
 
     existing.setStatus(AddressStatus.DELETED);
     repository.save(existing);
     addressMetrics.countChange(AddressMetrics.Change.DELETE);
-    log.info("Soft-deleted address {} in organisation {}", existing.getId(), organisationId);
+    LogFields.withReference(log.atInfo(), existing.getId()).log("Soft-deleted address");
   }
 }

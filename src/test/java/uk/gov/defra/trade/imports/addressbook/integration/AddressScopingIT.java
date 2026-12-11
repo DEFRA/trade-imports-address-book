@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.exceptions.GlobalExceptionHandler;
+import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.filter.IdentityHeaderFilter;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
@@ -69,15 +71,14 @@ class AddressScopingIT extends IntegrationBase {
             IdentityHeaderFilter.class,
             () -> listAddressesAs(ORG_A, ORG_B).andExpect(status().isNotFound()));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .contains(
-            "Organisation mismatch: path orgId "
-                + ORG_A
-                + " is not the caller's organisation "
-                + ORG_B);
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Refused request",
+        Map.of(
+            "event.reason", "organisation-mismatch",
+            "tenant.id", ORG_B,
+            "tenant.message", "pathOrganisation " + ORG_A));
   }
 
   @Test
@@ -90,11 +91,15 @@ class AddressScopingIT extends IntegrationBase {
             GlobalExceptionHandler.class,
             () -> getAddressAs(ORG_B, ORG_B, id).andExpect(status().isNotFound()));
 
-    assertThat(events)
-        .singleElement()
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .asString()
-        .endsWith("Address " + id + " not found in organisation " + ORG_B);
+    ILoggingEvent line =
+        CapturedLogs.assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Resource not found",
+            Map.of("event.reference", id),
+            NotFoundException.class,
+            "Address " + id + " not found in organisation " + ORG_B);
+    assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);
   }
 
   private static List<ILoggingEvent> linesLoggedBy(

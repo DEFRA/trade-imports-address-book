@@ -1,12 +1,14 @@
 package uk.gov.defra.trade.imports.addressbook.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationCount;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationMillis;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.failureTotal;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.timedFailureLineFields;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.mongodb.MongoSocketReadException;
 import com.mongodb.ServerAddress;
@@ -16,7 +18,9 @@ import com.mongodb.connection.ServerId;
 import com.mongodb.event.CommandFailedEvent;
 import com.mongodb.event.CommandSucceededEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.bson.BsonDocument;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -58,7 +62,9 @@ class MongoCommandMetricsTest {
   }
 
   @Test
-  void commandFailed_recordsTheElapsedTimeAndAFailureAndLogsTheCause() {
+  void commandFailed_recordsTheElapsedTimeAndAFailureAndLogsTheCausesClassAndMessage() {
+    MongoSocketReadException cause = new MongoSocketReadException("closed", new ServerAddress());
+
     List<ILoggingEvent> lines =
         loggedBy(
             ExternalCallRecorder.class,
@@ -72,15 +78,15 @@ class MongoCommandMetricsTest {
                         "trade-imports-address-book",
                         "insert",
                         TimeUnit.MILLISECONDS.toNanos(3),
-                        new MongoSocketReadException("closed", new ServerAddress()))));
+                        cause)));
 
     assertThat(durationMillis(meterRegistry, "mongodb", "insert")).isEqualTo(3);
     assertThat(failureTotal(meterRegistry, "mongodb", "insert")).isEqualTo(1);
-    assertThat(lines).hasSize(1);
-    assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.action", "mongodb/insert")
-        .containsEntry("error.type", "com.mongodb.MongoSocketReadException")
-        .containsEntry("error.message", "closed");
+    assertOneLineWithFields(
+        lines,
+        Level.WARN,
+        "External call failed",
+        timedFailureLineFields("mongodb/insert", Duration.ofMillis(3), cause));
   }
 
   @Test
@@ -99,11 +105,17 @@ class MongoCommandMetricsTest {
 
     assertThat(durationCount(meterRegistry, "mongodb", "insert")).isEqualTo(1);
     assertThat(failureTotal(meterRegistry, "mongodb", "insert")).isEqualTo(1);
-    assertThat(lines).hasSize(1);
-    assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", MongoReplyWriteException.class.getName())
-        .containsEntry("error.message", "writeErrors codes [11000]");
+    assertOneLineWithFields(
+        lines,
+        Level.WARN,
+        "External call failed",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "mongodb/insert",
+            "event.outcome", "failure",
+            "event.duration", Duration.ofMillis(4).toNanos(),
+            "error.type", MongoReplyWriteException.class.getName(),
+            "error.message", "writeErrors codes [11000]"));
   }
 
   @Test
@@ -122,11 +134,17 @@ class MongoCommandMetricsTest {
 
     assertThat(durationCount(meterRegistry, "mongodb", "update")).isEqualTo(1);
     assertThat(failureTotal(meterRegistry, "mongodb", "update")).isEqualTo(1);
-    assertThat(lines).hasSize(1);
-    assertThat(keyValues(lines.getFirst()))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", MongoReplyWriteException.class.getName())
-        .containsEntry("error.message", "writeConcernError code 64 WriteConcernFailed");
+    assertOneLineWithFields(
+        lines,
+        Level.WARN,
+        "External call failed",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "mongodb/update",
+            "event.outcome", "failure",
+            "event.duration", Duration.ofMillis(4).toNanos(),
+            "error.type", MongoReplyWriteException.class.getName(),
+            "error.message", "writeConcernError code 64 WriteConcernFailed"));
   }
 
   private static CommandSucceededEvent succeeded(String commandName, long elapsedMillis) {

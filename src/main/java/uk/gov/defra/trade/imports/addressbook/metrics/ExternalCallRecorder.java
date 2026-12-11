@@ -10,12 +10,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 
 /**
  * Records each call to a dependency as the timer {@code external.call.duration} and the
  * distribution summary {@code external.call.failure} (1 for a failure, 0 for a success), both
  * tagged {@code dependency} and {@code operation}, and logs it with the ECS {@code event.*} fields.
- * A failure's line also carries the ECS {@code error.type} and {@code error.message} fields.
  */
 @Slf4j
 @Component
@@ -35,7 +35,13 @@ public class ExternalCallRecorder {
    */
   public void recordSuccess(String dependency, String operation, Duration elapsed) {
     recordMeters(dependency, operation, elapsed, 0);
-    logCall(Level.INFO, dependency + "/" + operation, "success", elapsed, null);
+    logCall(
+        Level.INFO,
+        dependency + "/" + operation,
+        "success",
+        elapsed,
+        null,
+        "External call succeeded");
   }
 
   /**
@@ -49,7 +55,13 @@ public class ExternalCallRecorder {
   public void recordFailure(
       String dependency, String operation, Duration elapsed, Throwable cause) {
     recordMeters(dependency, operation, elapsed, 1);
-    logCall(Level.WARN, dependency + "/" + operation, "failure", elapsed, cause);
+    logCall(
+        Level.WARN,
+        dependency + "/" + operation,
+        "failure",
+        elapsed,
+        cause,
+        "External call failed");
   }
 
   private void recordMeters(String dependency, String operation, Duration elapsed, int failure) {
@@ -62,17 +74,24 @@ public class ExternalCallRecorder {
   }
 
   private static void logCall(
-      Level level, String action, String outcome, Duration elapsed, Throwable cause) {
+      Level level,
+      String action,
+      String outcome,
+      Duration elapsed,
+      Throwable cause,
+      String message) {
     LoggingEventBuilder line =
         log.atLevel(level)
-            .addKeyValue("event.category", "external-call")
-            .addKeyValue("event.action", action)
-            .addKeyValue("event.outcome", outcome)
-            .addKeyValue("event.duration", elapsed.toNanos());
+            .addKeyValue(LogFields.EVENT_CATEGORY, "external-call")
+            .addKeyValue(LogFields.EVENT_ACTION, action)
+            .addKeyValue(LogFields.EVENT_OUTCOME, outcome)
+            .addKeyValue(LogFields.EVENT_DURATION, elapsed.toNanos());
     if (cause != null) {
-      line.addKeyValue("error.type", cause.getClass().getName())
-          .addKeyValue("error.message", cause.getMessage());
+      line.addKeyValue(LogFields.ERROR_TYPE, cause.getClass().getName());
+      if (cause.getMessage() != null) {
+        line.addKeyValue(LogFields.ERROR_MESSAGE, cause.getMessage());
+      }
     }
-    line.log("External call {} {} in {} ms", action, outcome, elapsed.toMillis());
+    line.log(message);
   }
 }

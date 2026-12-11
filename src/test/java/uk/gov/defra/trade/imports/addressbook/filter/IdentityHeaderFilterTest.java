@@ -1,7 +1,9 @@
 package uk.gov.defra.trade.imports.addressbook.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -20,13 +22,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class IdentityHeaderFilterTest {
 
   private static final String ORGANISATION_ID_HEADER = "Trade-Imports-Organisation-Id";
-  private static final String MDC_ORGANISATION_ID = "organisationId";
-  private static final String MDC_TRACE_ID = "trace.id";
   private static final String BAD_REQUEST_TYPE =
       "https://api.cdp.defra.cloud/problems/bad-request";
 
@@ -141,13 +142,13 @@ class IdentityHeaderFilterTest {
 
     // Then
     assertThat(chain.wasCalled()).isTrue();
-    assertThat(chain.mdcDuringChain()).containsEntry(MDC_ORGANISATION_ID, "org-42");
+    assertThat(chain.mdcDuringChain()).containsEntry(LogFields.TENANT_ID, "org-42");
   }
 
   @Test
   void badRequestBodyCarriesTraceIdFromMdc() throws Exception {
     // Given
-    MDC.put(MDC_TRACE_ID, "trace-abc-123");
+    MDC.put(TRACE_ID, "trace-abc-123");
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/organisation/org-1/addresses");
     request.setServletPath("/organisation/org-1/addresses");
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -201,23 +202,56 @@ class IdentityHeaderFilterTest {
     request.addHeader(ORGANISATION_ID_HEADER, "org-b");
     MockHttpServletResponse response = new MockHttpServletResponse();
 
-    List<ILoggingEvent> events =
-        CapturedLogs.loggedBy(
-            IdentityHeaderFilter.class,
-            () -> {
-              try {
-                filter.doFilter(request, response, new RecordingChain());
-              } catch (IOException | ServletException e) {
-                throw new IllegalStateException(e);
-              }
-            });
+    List<ILoggingEvent> events = loggedByFilteringRequest(request, response);
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly(
-            "Rejected /organisation request: Organisation mismatch: path orgId org-a is not the"
-                + " caller's organisation org-b (trace: null)");
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Refused request",
+        Map.of(
+            "event.reason", "organisation-mismatch",
+            "tenant.id", "org-b",
+            "tenant.message", "pathOrganisation org-a"));
     assertThat(parseBody(response)).containsEntry("detail", "Resource not found");
+  }
+
+  @Test
+  void missingOrganisationIdLogsTheRefusalWithOnlyItsReason() {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/organisation/org-1/addresses");
+    request.setServletPath("/organisation/org-1/addresses");
+
+    List<ILoggingEvent> events = loggedByFilteringRequest(request, new MockHttpServletResponse());
+
+    assertOneRefusalWithOnlyTheReason(events, "organisation-header-missing");
+  }
+
+  @Test
+  void malformedOrganisationIdLogsTheRefusalWithOnlyItsReason() {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/organisation/org-1/addresses");
+    request.setServletPath("/organisation/org-1/addresses");
+    request.addHeader(ORGANISATION_ID_HEADER, "not valid because of spaces");
+
+    List<ILoggingEvent> events = loggedByFilteringRequest(request, new MockHttpServletResponse());
+
+    assertOneRefusalWithOnlyTheReason(events, "organisation-header-malformed");
+  }
+
+  private List<ILoggingEvent> loggedByFilteringRequest(
+      MockHttpServletRequest request, MockHttpServletResponse response) {
+    return CapturedLogs.loggedBy(
+        IdentityHeaderFilter.class,
+        () -> {
+          try {
+            filter.doFilter(request, response, new RecordingChain());
+          } catch (IOException | ServletException e) {
+            throw new IllegalStateException(e);
+          }
+        });
+  }
+
+  private static void assertOneRefusalWithOnlyTheReason(List<ILoggingEvent> events, String reason) {
+    CapturedLogs.assertOneLineWithFields(
+        events, Level.WARN, "Refused request", Map.of("event.reason", reason));
   }
 
   @Test
@@ -232,7 +266,7 @@ class IdentityHeaderFilterTest {
     filter.doFilter(request, response, new RecordingChain());
 
     // Then
-    assertThat(MDC.get(MDC_ORGANISATION_ID)).isNull();
+    assertThat(MDC.get(LogFields.TENANT_ID)).isNull();
   }
 
   @Test
@@ -254,7 +288,7 @@ class IdentityHeaderFilterTest {
                     }))
         .isInstanceOf(jakarta.servlet.ServletException.class);
 
-    assertThat(MDC.get(MDC_ORGANISATION_ID)).isNull();
+    assertThat(MDC.get(LogFields.TENANT_ID)).isNull();
   }
 
   @Test

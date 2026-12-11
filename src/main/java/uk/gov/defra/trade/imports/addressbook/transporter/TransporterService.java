@@ -17,6 +17,7 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 
 /** Lists, creates, reads, updates and soft-deletes an organisation's transporters. */
 @Service
@@ -123,7 +124,7 @@ public class TransporterService {
     stampExpiry(transporter);
 
     Transporter saved = repository.save(transporter);
-    log.info("Created transporter {}", saved.getId());
+    LogFields.withReference(log.atInfo(), saved.getId()).log("Created transporter");
     return saved;
   }
 
@@ -170,7 +171,7 @@ public class TransporterService {
     transporterMapper.updateEntity(request, existing);
 
     Transporter saved = repository.save(existing);
-    log.info("Updated transporter {}", saved.getId());
+    LogFields.withReference(log.atInfo(), saved.getId()).log("Updated transporter");
     return saved;
   }
 
@@ -195,6 +196,6 @@ public class TransporterService {
 
     existing.setStatus(TransporterStatus.DELETED);
     repository.save(existing);
-    log.info("Soft-deleted transporter {}", existing.getId());
+    LogFields.withReference(log.atInfo(), existing.getId()).log("Soft-deleted transporter");
   }
 }
