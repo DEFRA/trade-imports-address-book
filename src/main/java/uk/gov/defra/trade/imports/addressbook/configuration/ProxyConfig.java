@@ -10,6 +10,7 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
@@ -72,9 +73,8 @@ public class ProxyConfig {
 
     } catch (IllegalArgumentException e) {
       LogFields.withTenantMessage(
-              log.atError(),
-              NamedValuesText.of(
-                  PROXY, redactCredentials(proxyUrl), "exception", e.getClass().getSimpleName()))
+              log.atError(), NamedValuesText.of(PROXY, redactCredentials(proxyUrl)))
+          .setCause(ExceptionWithoutInput.standingInFor(e))
           .log("Failed to parse HTTP_PROXY");
     }
   }
