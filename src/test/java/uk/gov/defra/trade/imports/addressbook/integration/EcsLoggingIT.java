@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import uk.gov.defra.trade.imports.addressbook.filter.RequestTracingFilter;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedConsole;
 import uk.gov.defra.trade.imports.addressbook.testsupport.FailingHealthCheckConfig;
 
@@ -26,7 +27,8 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void requestLogging_shouldWriteTheTraceMethodAndPathNestedWithTheLoggerThreadAndService() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        consoleWhileLoggerAtDebug(
+            RequestTracingFilter.class.getName(),
             () ->
                 mockMvc
                     .perform(get(UNKNOWN_PATH).header("x-cdp-request-id", "test-trace-123"))
@@ -36,7 +38,8 @@ class EcsLoggingIT extends IntegrationBase {
 
     assertThat(logJson.has("@timestamp")).isTrue();
     assertThat(logJson.path("log.level").asText()).isEqualTo("DEBUG");
-    assertThat(logJson.has("message")).isTrue();
+    assertThat(logJson.path("message").asText()).isEqualTo("Request completed");
+    assertThat(logJson.path("http").path("response").path("status_code").asInt()).isEqualTo(404);
     assertThat(logJson.path("trace").path("id").asText()).isEqualTo("test-trace-123");
     assertThat(logJson.path("http").path("request").path("method").asText()).isEqualTo("GET");
     assertThat(logJson.path("url").path("path").asText()).isEqualTo(UNKNOWN_PATH);
@@ -49,7 +52,8 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void healthEndpoint_shouldBeFilteredFromLogs_whileOtherRequestsAreLogged() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        consoleWhileLoggerAtDebug(
+            RequestTracingFilter.class.getName(),
             () -> {
               mockMvc.perform(get("/health")).andExpect(status().isOk());
               mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound());
@@ -65,7 +69,8 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void missingTraceIdHeader_shouldOmitTraceId() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        consoleWhileLoggerAtDebug(
+            RequestTracingFilter.class.getName(),
             () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
 
     assertThat(console.firstJsonLine(EcsLoggingIT::isRequestLine).has("trace")).isFalse();
@@ -75,7 +80,8 @@ class EcsLoggingIT extends IntegrationBase {
   void organisationRequest_shouldCarryTheOrganisationNestedAndTheAddressIdAsTheReference()
       throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        consoleWhileLoggerAtDebug(
+            RequestTracingFilter.class.getName(),
             () -> getAddressAs(ORGANISATION_ID, ORGANISATION_ID, UNKNOWN_ADDRESS_ID)
                 .andExpect(status().isNotFound()));
 
@@ -97,7 +103,8 @@ class EcsLoggingIT extends IntegrationBase {
     void healthEndpoint_shouldWriteOnlyTheHealthCheckWarning_whenAHealthCheckFails()
         throws Exception {
       CapturedConsole console =
-          consoleWhileWebLoggerAtDebug(
+          consoleWhileLoggerAtDebug(
+              RequestTracingFilter.class.getName(),
               () -> {
                 mockMvcWithFailingHealthCheck
                     .perform(get("/health"))
@@ -118,21 +125,22 @@ class EcsLoggingIT extends IntegrationBase {
     }
   }
 
-  private static CapturedConsole consoleWhileWebLoggerAtDebug(Requests requests) throws Exception {
-    Logger webLogger = (Logger) LoggerFactory.getLogger("org.springframework.web");
-    Level configuredLevel = webLogger.getLevel();
-    webLogger.setLevel(Level.DEBUG);
+  private static CapturedConsole consoleWhileLoggerAtDebug(String loggerName, Requests requests)
+      throws Exception {
+    Logger logger = (Logger) LoggerFactory.getLogger(loggerName);
+    Level configuredLevel = logger.getLevel();
+    logger.setLevel(Level.DEBUG);
     CapturedConsole console = captureSystemOut();
     try (console) {
       requests.perform();
     } finally {
-      webLogger.setLevel(configuredLevel);
+      logger.setLevel(configuredLevel);
     }
     return console;
   }
 
   private static boolean isRequestLine(JsonNode line) {
-    return line.path("url").has("path");
+    return "Request completed".equals(line.path("message").asText());
   }
 
   @FunctionalInterface
