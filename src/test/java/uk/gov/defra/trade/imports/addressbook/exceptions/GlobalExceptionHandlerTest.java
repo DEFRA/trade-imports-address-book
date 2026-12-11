@@ -206,12 +206,11 @@ class GlobalExceptionHandlerTest {
               assertThat(event.getLevel()).isEqualTo(Level.WARN);
               assertThat(event.getFormattedMessage()).isEqualTo("Malformed request body");
               assertThat(CapturedLogs.keyValues(event)).isEmpty();
-              assertThat(event.getThrowableProxy().getClassName())
-                  .isEqualTo(ExceptionWithoutInput.class.getName());
-              assertThat(event.getThrowableProxy().getMessage())
-                  .isEqualTo(
-                      "Exception whose message can quote its input: "
-                          + HttpMessageNotReadableException.class.getName());
+              CapturedLogs.assertCause(
+                  event,
+                  ExceptionWithoutInput.class,
+                  "Exception whose message can quote its input: "
+                      + HttpMessageNotReadableException.class.getName());
               assertThat(event.getThrowableProxy().getCause()).isNull();
             });
   }
@@ -257,9 +256,9 @@ class GlobalExceptionHandlerTest {
               assertThat(event.getFormattedMessage()).isEqualTo("Resource not found");
               assertThat(CapturedLogs.keyValues(event))
                   .containsExactly(Map.entry("event.reference", "addr-1"));
-              CapturedLogs.assertThrowable(
+              CapturedLogs.assertCause(
                   event,
-                  NotFoundException.class.getName(),
+                  NotFoundException.class,
                   "Address addr-1 not found in organisation org-a");
             });
   }
@@ -283,9 +282,9 @@ class GlobalExceptionHandlerTest {
                   .containsExactly(
                       Map.entry("event.reference", "addr-1"),
                       Map.entry("tenant.message", "pathOrganisation org-path, resource address"));
-              CapturedLogs.assertThrowable(
+              CapturedLogs.assertCause(
                   event,
-                  NotFoundException.class.getName(),
+                  NotFoundException.class,
                   "Organisation mismatch: path orgId org-path is not the caller's organisation"
                       + " org-header");
             });

@@ -76,6 +76,6 @@ class ExternalCallRecorderTest {
         .containsEntry("event.action", "mongodb/update")
         .containsEntry("event.outcome", "failure");
     assertThat(line.getFormattedMessage()).isEqualTo("External call completed");
-    CapturedLogs.assertThrowable(line, "java.lang.IllegalStateException", "not primary");
+    CapturedLogs.assertCause(line, IllegalStateException.class, "not primary");
   }
 }

@@ -80,7 +80,7 @@ class MongoCommandMetricsTest {
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
         .containsEntry("event.action", "mongodb/insert");
-    CapturedLogs.assertThrowable(lines.getFirst(), "com.mongodb.MongoSocketReadException", "closed");
+    CapturedLogs.assertCause(lines.getFirst(), MongoSocketReadException.class, "closed");
   }
 
   @Test
@@ -102,8 +102,8 @@ class MongoCommandMetricsTest {
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
         .containsEntry("event.outcome", "failure");
-    CapturedLogs.assertThrowable(
-        lines.getFirst(), MongoReplyWriteException.class.getName(), "writeErrors codes [11000]");
+    CapturedLogs.assertCause(
+        lines.getFirst(), MongoReplyWriteException.class, "writeErrors codes [11000]");
   }
 
   @Test
@@ -125,9 +125,9 @@ class MongoCommandMetricsTest {
     assertThat(lines).hasSize(1);
     assertThat(keyValues(lines.getFirst()))
         .containsEntry("event.outcome", "failure");
-    CapturedLogs.assertThrowable(
+    CapturedLogs.assertCause(
         lines.getFirst(),
-        MongoReplyWriteException.class.getName(),
+        MongoReplyWriteException.class,
         "writeConcernError code 64 WriteConcernFailed");
   }
 
