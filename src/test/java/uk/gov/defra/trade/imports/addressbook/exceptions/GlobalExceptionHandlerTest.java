@@ -268,19 +268,13 @@ class GlobalExceptionHandlerTest {
                 exceptionHandler.handleNotFoundException(
                     NotFoundException.addressNotFound("addr-1", "org-a")));
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getLevel()).isEqualTo(Level.WARN);
-              assertThat(event.getFormattedMessage()).isEqualTo("Resource not found");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(Map.entry("event.reference", "addr-1"));
-              CapturedLogs.assertCause(
-                  event,
-                  NotFoundException.class,
-                  "Address addr-1 not found in organisation org-a");
-            });
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Resource not found",
+        Map.of("event.reference", "addr-1"),
+        NotFoundException.class,
+        "Address addr-1 not found in organisation org-a");
   }
 
   @Test
@@ -293,21 +287,16 @@ class GlobalExceptionHandlerTest {
                     NotFoundException.organisationMismatch(
                         "addr-1", "address", "org-path", "org-header", "Address not found")));
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getFormattedMessage()).isEqualTo("Resource not found");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(
-                      Map.entry("event.reference", "addr-1"),
-                      Map.entry("tenant.message", "pathOrganisation org-path, resource address"));
-              CapturedLogs.assertCause(
-                  event,
-                  NotFoundException.class,
-                  "Organisation mismatch: path orgId org-path is not the caller's organisation"
-                      + " org-header");
-            });
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Resource not found",
+        Map.of(
+            "event.reference", "addr-1",
+            "tenant.message", "pathOrganisation org-path, resource address"),
+        NotFoundException.class,
+        "Organisation mismatch: path orgId org-path is not the caller's organisation"
+            + " org-header");
   }
 
   @Test
@@ -349,15 +338,8 @@ class GlobalExceptionHandlerTest {
                 exceptionHandler.handleValidationException(
                     new MethodArgumentNotValidException(validationTargetParameter(), bindingResult)));
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getFormattedMessage()).isEqualTo("Validation error");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(Map.entry("tenant.message", "fields email"));
-              assertThat(event.getThrowableProxy()).isNull();
-            });
+    CapturedLogs.assertOneLineWithFields(
+        events, Level.WARN, "Validation error", Map.of("tenant.message", "fields email"));
   }
 
   @SuppressWarnings("unused")

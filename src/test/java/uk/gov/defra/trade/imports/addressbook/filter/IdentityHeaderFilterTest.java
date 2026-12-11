@@ -204,18 +204,14 @@ class IdentityHeaderFilterTest {
 
     List<ILoggingEvent> events = loggedByFilteringRequest(request, response);
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getLevel()).isEqualTo(Level.WARN);
-              assertThat(event.getFormattedMessage()).isEqualTo("Refused request");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(
-                      Map.entry("event.reason", "organisation-mismatch"),
-                      Map.entry("tenant.id", "org-b"),
-                      Map.entry("tenant.message", "pathOrganisation org-a"));
-            });
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Refused request",
+        Map.of(
+            "event.reason", "organisation-mismatch",
+            "tenant.id", "org-b",
+            "tenant.message", "pathOrganisation org-a"));
     assertThat(parseBody(response)).containsEntry("detail", "Resource not found");
   }
 
@@ -254,15 +250,8 @@ class IdentityHeaderFilterTest {
   }
 
   private static void assertOneRefusalWithOnlyTheReason(List<ILoggingEvent> events, String reason) {
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getLevel()).isEqualTo(Level.WARN);
-              assertThat(event.getFormattedMessage()).isEqualTo("Refused request");
-              assertThat(CapturedLogs.keyValues(event))
-                  .containsExactly(Map.entry("event.reason", reason));
-            });
+    CapturedLogs.assertOneLineWithFields(
+        events, Level.WARN, "Refused request", Map.of("event.reason", reason));
   }
 
   @Test

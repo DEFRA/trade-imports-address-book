@@ -71,17 +71,14 @@ class AddressScopingIT extends IntegrationBase {
             IdentityHeaderFilter.class,
             () -> listAddressesAs(ORG_A, ORG_B).andExpect(status().isNotFound()));
 
-    assertThat(events).singleElement().satisfies(
-        line -> {
-          assertThat(line.getLevel()).isEqualTo(Level.WARN);
-          assertThat(line.getFormattedMessage()).isEqualTo("Refused request");
-          assertThat(CapturedLogs.keyValues(line))
-              .containsExactly(
-                  Map.entry("event.reason", "organisation-mismatch"),
-                  Map.entry("tenant.id", ORG_B),
-                  Map.entry("tenant.message", "pathOrganisation " + ORG_A));
-          assertThat(line.getThrowableProxy()).isNull();
-        });
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Refused request",
+        Map.of(
+            "event.reason", "organisation-mismatch",
+            "tenant.id", ORG_B,
+            "tenant.message", "pathOrganisation " + ORG_A));
   }
 
   @Test
@@ -94,16 +91,15 @@ class AddressScopingIT extends IntegrationBase {
             GlobalExceptionHandler.class,
             () -> getAddressAs(ORG_B, ORG_B, id).andExpect(status().isNotFound()));
 
-    assertThat(events).singleElement().satisfies(
-        line -> {
-          assertThat(line.getLevel()).isEqualTo(Level.WARN);
-          assertThat(line.getFormattedMessage()).isEqualTo("Resource not found");
-          assertThat(CapturedLogs.keyValues(line))
-              .containsExactly(Map.entry("event.reference", id));
-          assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);
-          assertThat(line.getThrowableProxy().getClassName())
-              .isEqualTo(NotFoundException.class.getName());
-        });
+    ILoggingEvent line =
+        CapturedLogs.assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Resource not found",
+            Map.of("event.reference", id),
+            NotFoundException.class,
+            "Address " + id + " not found in organisation " + ORG_B);
+    assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);
   }
 
   private static List<ILoggingEvent> linesLoggedBy(
