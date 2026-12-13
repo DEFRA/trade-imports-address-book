@@ -25,7 +25,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
@@ -201,15 +200,9 @@ class GlobalExceptionHandlerTest {
             GlobalExceptionHandler.class, () -> exceptionHandler.handleMessageNotReadable(ex));
 
     ILoggingEvent line =
-        CapturedLogs.assertOneLineWithFieldsAndCause(
-            events,
-            Level.WARN,
-            "Malformed request body",
-            Map.of(),
-            ExceptionWithoutInput.class,
-            "Exception whose message can quote its input: "
-                + HttpMessageNotReadableException.class.getName());
-    assertThat(line.getThrowableProxy().getCause()).isNull();
+        CapturedLogs.assertOneLine(events, Level.WARN, "Malformed request body");
+    assertThat(CapturedLogs.keyValues(line)).isEmpty();
+    CapturedLogs.assertLogsStandInFor(line, HttpMessageNotReadableException.class);
   }
 
   @Test
@@ -222,15 +215,10 @@ class GlobalExceptionHandlerTest {
         CapturedLogs.loggedBy(
             GlobalExceptionHandler.class, () -> exceptionHandler.handleTypeMismatch(ex));
 
-    ILoggingEvent line =
-        CapturedLogs.assertOneLineWithFieldsAndCause(
-            events,
-            Level.WARN,
-            "Malformed parameter",
-            Map.of("tenant.message", NamedValuesText.of("parameter", "page")),
-            ExceptionWithoutInput.class,
-            "Exception whose message can quote its input: "
-                + MethodArgumentTypeMismatchException.class.getName());
+    ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.WARN, "Malformed parameter");
+    assertThat(CapturedLogs.keyValues(line))
+        .isEqualTo(Map.of("tenant.message", NamedValuesText.of("parameter", "page")));
+    CapturedLogs.assertLogsStandInFor(line, MethodArgumentTypeMismatchException.class);
     assertThat(CapturedLogs.asWrittenByEcsEncoder(line).toString())
         .doesNotContain("rejected-page-value");
   }
