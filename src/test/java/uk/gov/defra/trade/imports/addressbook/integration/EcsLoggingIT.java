@@ -34,7 +34,7 @@ class EcsLoggingIT extends IntegrationBase {
                     .perform(get(UNKNOWN_PATH).header("x-cdp-request-id", "test-trace-123"))
                     .andExpect(status().isNotFound()));
 
-    JsonNode logJson = console.firstJsonLine(EcsLoggingIT::isRequestLine);
+    JsonNode logJson = console.firstJsonLineWithMessage("Request completed");
 
     assertThat(logJson.has("@timestamp")).isTrue();
     assertThat(logJson.path("log.level").asText()).isEqualTo("DEBUG");
@@ -60,7 +60,7 @@ class EcsLoggingIT extends IntegrationBase {
             });
 
     assertThat(
-            console.firstJsonLine(EcsLoggingIT::isRequestLine).path("url").path("path").asText())
+            console.firstJsonLineWithMessage("Request completed").path("url").path("path").asText())
         .isEqualTo(UNKNOWN_PATH);
     assertThat(console.jsonLines())
         .noneMatch(line -> line.path("url").path("path").asText().contains("/health"));
@@ -73,7 +73,7 @@ class EcsLoggingIT extends IntegrationBase {
             RequestTracingFilter.class.getName(),
             () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
 
-    assertThat(console.firstJsonLine(EcsLoggingIT::isRequestLine).has("trace")).isFalse();
+    assertThat(console.firstJsonLineWithMessage("Request completed").has("trace")).isFalse();
   }
 
   @Test
@@ -86,7 +86,7 @@ class EcsLoggingIT extends IntegrationBase {
                 .andExpect(status().isNotFound()));
 
     JsonNode logJson =
-        console.firstJsonLine(line -> line.path("message").asText().equals("Resource not found"));
+        console.firstJsonLineWithMessage("Resource not found");
 
     assertThat(logJson.path("log.level").asText()).isEqualTo("WARN");
     assertThat(logJson.path("tenant").path("id").asText()).isEqualTo(ORGANISATION_ID);
@@ -137,10 +137,6 @@ class EcsLoggingIT extends IntegrationBase {
       logger.setLevel(configuredLevel);
     }
     return console;
-  }
-
-  private static boolean isRequestLine(JsonNode line) {
-    return "Request completed".equals(line.path("message").asText());
   }
 
   @FunctionalInterface
