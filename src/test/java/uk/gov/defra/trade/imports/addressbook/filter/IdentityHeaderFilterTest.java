@@ -239,14 +239,7 @@ class IdentityHeaderFilterTest {
   private List<ILoggingEvent> loggedByFilteringRequest(
       MockHttpServletRequest request, MockHttpServletResponse response) {
     return CapturedLogs.loggedBy(
-        IdentityHeaderFilter.class,
-        () -> {
-          try {
-            filter.doFilter(request, response, new RecordingChain());
-          } catch (IOException | ServletException e) {
-            throw new IllegalStateException(e);
-          }
-        });
+        IdentityHeaderFilter.class, () -> filter.doFilter(request, response, new RecordingChain()));
   }
 
   private static void assertOneRefusalWithOnlyTheReason(List<ILoggingEvent> events, String reason) {

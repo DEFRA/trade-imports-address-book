@@ -20,7 +20,7 @@ class OrganisationScopeTest {
   }
 
   @Test
-  void authorise_refusesAMismatchedOrganisationWithTheFactsTheHandlerLogs() {
+  void authorise_refusesAMismatchedOrganisationWithANotFoundCarryingTheResourceAndBothOrganisations() {
     assertThatExceptionOfType(NotFoundException.class)
         .isThrownBy(
             () -> OrganisationScope.authorise("address", "abc", "org-1", "org-2", NOT_FOUND_MESSAGE))

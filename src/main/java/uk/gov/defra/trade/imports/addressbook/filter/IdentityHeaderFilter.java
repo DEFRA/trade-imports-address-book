@@ -67,7 +67,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     String organisationId = request.getHeader(ORGANISATION_ID_HEADER);
     if (isBlank(organisationId)) {
       String detail = "Missing required header " + ORGANISATION_ID_HEADER;
-      refuseWithReason(
+      refuseBadHeader(
           response,
           HttpStatus.BAD_REQUEST,
           BAD_REQUEST_TYPE,
@@ -78,7 +78,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     }
     if (!ORGANISATION_ID_VALUE.matcher(organisationId).matches()) {
       String detail = "Invalid " + ORGANISATION_ID_HEADER;
-      refuseWithReason(
+      refuseBadHeader(
           response,
           HttpStatus.BAD_REQUEST,
           BAD_REQUEST_TYPE,
@@ -131,7 +131,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     return path != null && path.startsWith("/organisation/");
   }
 
-  private void refuseWithReason(
+  private void refuseBadHeader(
       HttpServletResponse response,
       HttpStatus status,
       String type,
@@ -140,20 +140,20 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       String reason)
       throws IOException {
     log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason).log("Refused request");
-    reject(response, status, type, title, detail);
+    refuse(response, status, type, title, detail);
   }
 
   private void refuseOrganisationMismatch(
-      HttpServletResponse response, String organisationId, String pathOrganisation)
+      HttpServletResponse response, String organisationId, String pathOrganisationId)
       throws IOException {
     NotFoundException refusal =
         NotFoundException.organisationMismatch(
-            "organisation", null, pathOrganisation, organisationId, "Resource not found");
+            "organisation", null, pathOrganisationId, organisationId, "Resource not found");
     refusal.logRefusal(log.atWarn().addKeyValue(LogFields.TENANT_ID, organisationId));
-    reject(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
+    refuse(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
   }
 
-  private void reject(
+  private void refuse(
       HttpServletResponse response,
       HttpStatus status,
       String type,
