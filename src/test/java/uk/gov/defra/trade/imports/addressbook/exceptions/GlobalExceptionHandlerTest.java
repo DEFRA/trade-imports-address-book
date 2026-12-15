@@ -330,6 +330,55 @@ class GlobalExceptionHandlerTest {
         events, Level.WARN, "Validation error", Map.of("tenant.message", "fields email"));
   }
 
+  @Test
+  void handleOptimisticLocking_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+    OptimisticLockingFailureException exception = new OptimisticLockingFailureException("stale");
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class,
+            () -> exceptionHandler.handleOptimisticLocking(exception));
+
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Optimistic locking failure",
+        Map.of(),
+        OptimisticLockingFailureException.class,
+        "stale");
+  }
+
+  @Test
+  void handleBadRequestException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+    BadRequestException exception =
+        new BadRequestException("Trade-Imports-Crn header is required");
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class,
+            () -> exceptionHandler.handleBadRequestException(exception));
+
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.WARN,
+        "Bad request",
+        Map.of(),
+        BadRequestException.class,
+        "Trade-Imports-Crn header is required");
+  }
+
+  @Test
+  void handleException_shouldLogOneErrorWithAFixedMessageAndTheThrowable() {
+    RuntimeException exception = new RuntimeException("boom");
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleException(exception));
+
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events, Level.ERROR, "Unexpected error", Map.of(), RuntimeException.class, "boom");
+  }
+
   @SuppressWarnings("unused")
   private void validationTarget(Object body) {}
 
