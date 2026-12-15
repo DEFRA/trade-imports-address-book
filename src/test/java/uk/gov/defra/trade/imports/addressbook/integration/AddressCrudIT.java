@@ -236,7 +236,7 @@ class AddressCrudIT extends IntegrationBase {
   }
 
   @Test
-  void post_shouldAcceptCountryCodeAsGivenAndFreeStringPhone() throws Exception {
+  void post_shouldKeepTheCountryCodeAsGiven() throws Exception {
     RequestBody body =
         addressBody()
             .with("name", "Ferme des Deux Rivieres")
@@ -244,13 +244,12 @@ class AddressCrudIT extends IntegrationBase {
             .with("townOrCity", "Calais")
             .with("postcode", "62100")
             .with("countryCode", "FR")
-            .with("phone", "ring the office")
+            .with("phone", "+33 3 21 00 00 00")
             .with("email", "exports@deuxrivieres.example.com");
 
     postAddress(body)
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.countryCode").value("FR"))
-        .andExpect(jsonPath("$.phone").value("ring the office"));
+        .andExpect(jsonPath("$.countryCode").value("FR"));
 
     assertThat(activeAddressesFor(ORGANISATION_ID))
         .singleElement()

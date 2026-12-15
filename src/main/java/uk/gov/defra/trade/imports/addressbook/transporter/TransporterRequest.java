@@ -5,8 +5,10 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumberRule;
 
 /**
  * Create/replace request body for a transporter. Every field is camelCase on the wire, under its
@@ -71,6 +73,9 @@ public record TransporterRequest(
         String countryCode,
     @NotBlank(message = "Enter a phone number")
         @Size(max = 20, message = "Telephone number must be 20 characters or less")
+        @Pattern(
+            regexp = PhoneNumberRule.ALLOWED_CHARACTERS,
+            message = PhoneNumberRule.DISALLOWED_CHARACTERS_MESSAGE)
         @Schema(
             description = "Contact telephone number",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -93,10 +98,10 @@ public record TransporterRequest(
             description = "Whether this transporter is privately operated or a commercial haulier",
             requiredMode = Schema.RequiredMode.REQUIRED)
         TransporterType type,
-    @Size(max = 50, message = "Approval number must be 50 characters or less")
+    @Size(max = 255, message = "Approval number must be 255 characters or less")
         @Schema(
             description = "A commercial transporter's approval number; absent for a private one",
-            maxLength = 50,
+            maxLength = 255,
             example = "UK/BELF/T2/00104115")
         String approvalNumber,
     @Null(message = "roles is not a supported field")

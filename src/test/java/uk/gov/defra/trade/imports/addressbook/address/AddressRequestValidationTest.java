@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.address;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.phoneNumberOfLength;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.repeatedText;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.validator;
 import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.validRequest;
@@ -101,9 +102,14 @@ class AddressRequestValidationTest {
             "Postcode must be 12 characters or less"),
         Arguments.of(
             "over-length phone",
-            validRequest().phone(repeatedText(21)).build(),
+            validRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
             "Telephone number must be 20 characters or less"),
+        Arguments.of(
+            "phone with letters",
+            validRequest().phone("call the office").build(),
+            "phone",
+            "Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192"),
         Arguments.of(
             "over-length email",
             validRequest().email(overLengthValidEmail()).build(),
@@ -188,7 +194,7 @@ class AddressRequestValidationTest {
         Arguments.of(
             "county at max", validRequest().addressLine2("Unit 3").county(repeatedText(100)).build()),
         Arguments.of("postcode at max", validRequest().postcode(repeatedText(12)).build()),
-        Arguments.of("phone at max", validRequest().phone(repeatedText(20)).build()),
+        Arguments.of("phone at max", validRequest().phone(phoneNumberOfLength(20)).build()),
         Arguments.of("email at max", validRequest().email(maxLengthValidEmail()).build()));
   }
 
@@ -231,12 +237,5 @@ class AddressRequestValidationTest {
         validRequest().roles(List.of("CONSIGNOR", "PLACE_OF_ORIGIN", "CONSIGNOR")).build();
 
     assertThat(request.roles()).containsExactly("CONSIGNOR", "PLACE_OF_ORIGIN");
-  }
-
-  @Test
-  void phoneIsNotFormatValidatedSoAFreeStringIsAccepted() {
-    AddressRequest request = validRequest().phone("call the office").build();
-
-    assertThat(validator().validate(request)).isEmpty();
   }
 }

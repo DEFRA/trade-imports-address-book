@@ -6,10 +6,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Null;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Arrays;
 import java.util.List;
 import lombok.Builder;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumberRule;
 
 
 /**
@@ -75,6 +77,9 @@ public record AddressRequest(
         String countryCode,
     @NotBlank(message = "Enter a phone number")
         @Size(max = 20, message = "Telephone number must be 20 characters or less")
+        @Pattern(
+            regexp = PhoneNumberRule.ALLOWED_CHARACTERS,
+            message = PhoneNumberRule.DISALLOWED_CHARACTERS_MESSAGE)
         @Schema(
             description = "Contact telephone number",
             requiredMode = Schema.RequiredMode.REQUIRED,

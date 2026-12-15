@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.transporter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.phoneNumberOfLength;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.repeatedText;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.validator;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.NORTHERN_IRELAND_COUNTRY_CODE;
@@ -78,9 +79,14 @@ class TransporterRequestValidationTest {
             "Postcode must be 12 characters or less"),
         Arguments.of(
             "over-length phone",
-            validPrivateRequest().phone(repeatedText(21)).build(),
+            validPrivateRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
             "Telephone number must be 20 characters or less"),
+        Arguments.of(
+            "phone with letters",
+            validPrivateRequest().phone("call the office").build(),
+            "phone",
+            "Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192"),
         Arguments.of(
             "malformed email",
             validPrivateRequest().email("not-an-email").build(),
@@ -103,9 +109,9 @@ class TransporterRequestValidationTest {
             "role is not a supported field"),
         Arguments.of(
             "over-length approval number",
-            validCommercialRequest().approvalNumber(repeatedText(51)).build(),
+            validCommercialRequest().approvalNumber(repeatedText(256)).build(),
             "approvalNumber",
-            "Approval number must be 50 characters or less"));
+            "Approval number must be 255 characters or less"));
   }
 
   @ParameterizedTest(name = "{0} -> only violation on {2}: {3}")
@@ -121,6 +127,20 @@ class TransporterRequestValidationTest {
         .filteredOn(violation -> violation.getPropertyPath().toString().equals(expectedProperty))
         .extracting(ConstraintViolation::getMessage)
         .containsExactly(expectedMessage);
+  }
+
+  @Test
+  void aCommercialTransporterWithAnApprovalNumberAtMaximumLengthHasNoViolations() {
+    TransporterRequest request = validCommercialRequest().approvalNumber(repeatedText(255)).build();
+
+    assertThat(validator().validate(request)).isEmpty();
+  }
+
+  @Test
+  void aTransporterWithAPhoneOfEveryAllowedCharacterAtMaximumLengthHasNoViolations() {
+    TransporterRequest request = validPrivateRequest().phone(phoneNumberOfLength(20)).build();
+
+    assertThat(validator().validate(request)).isEmpty();
   }
 
   @Test

@@ -4,8 +4,8 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 /**
- * The Bean Validation {@link Validator} for this test package, plus the over-length text
- * generator used to build an over-maximum field. One factory for the whole test run: a validator
+ * The Bean Validation {@link Validator} for this test package, plus generators of text of a given
+ * length to build a field at or over its maximum. One factory for the whole test run: a validator
  * carries no per-test state, so there is nothing to tear down between tests.
  */
 public final class ValidatorSupport {
@@ -20,5 +20,9 @@ public final class ValidatorSupport {
 
   public static String repeatedText(int length) {
     return "a".repeat(length);
+  }
+
+  public static String phoneNumberOfLength(int length) {
+    return "+44 (0) 1632-960 001".repeat(length / 20 + 1).substring(0, length);
   }
 }

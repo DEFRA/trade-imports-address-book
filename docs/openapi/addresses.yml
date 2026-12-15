@@ -659,6 +659,7 @@ components:
           example: +44 1463 234567
           maxLength: 20
           minLength: 0
+          pattern: ^[0-9 +()-]*$
         email:
           type: string
           format: email
@@ -672,7 +673,7 @@ components:
           type: string
           description: A commercial transporter's approval number; absent for a private one
           example: UK/BELF/T2/00104115
-          maxLength: 50
+          maxLength: 255
           minLength: 0
       required:
       - addressLine1
@@ -848,6 +849,7 @@ components:
           example: +44 1463 234567
           maxLength: 20
           minLength: 0
+          pattern: ^[0-9 +()-]*$
         email:
           type: string
           format: email
