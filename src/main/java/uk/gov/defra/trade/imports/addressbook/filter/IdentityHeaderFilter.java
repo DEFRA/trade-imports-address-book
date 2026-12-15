@@ -13,16 +13,15 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
-import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
-import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * Enforces the trusted-forwarded-header identity contract on every {@code /organisation/**} request.
@@ -140,29 +139,18 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       String detail,
       String reason)
       throws IOException {
-    reject(
-        response,
-        status,
-        type,
-        title,
-        detail,
-        log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason));
+    log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason).log("Refused request");
+    reject(response, status, type, title, detail);
   }
 
   private void refuseOrganisationMismatch(
       HttpServletResponse response, String organisationId, String pathOrganisation)
       throws IOException {
-    reject(
-        response,
-        HttpStatus.NOT_FOUND,
-        NOT_FOUND_TYPE,
-        "Resource Not Found",
-        "Resource not found",
-        log.atWarn()
-            .addKeyValue(LogFields.EVENT_REASON, "organisation-mismatch")
-            .addKeyValue(LogFields.TENANT_ID, organisationId),
-        "pathOrganisation",
-        pathOrganisation);
+    NotFoundException refusal =
+        NotFoundException.organisationMismatch(
+            "organisation", null, pathOrganisation, organisationId, "Resource not found");
+    refusal.logRefusal(log.atWarn().addKeyValue(LogFields.TENANT_ID, organisationId));
+    reject(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
   }
 
   private void reject(
@@ -170,13 +158,9 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       HttpStatus status,
       String type,
       String title,
-      String detail,
-      LoggingEventBuilder refusalLine,
-      Object... namedValues)
+      String detail)
       throws IOException {
     String traceId = MDC.get(TRACE_ID);
-    LogFields.withTenantMessage(refusalLine, NamedValuesText.of(namedValues))
-        .log("Refused request");
 
     Problem problem = new Problem(type, title, status.value(), detail, traceId);
 

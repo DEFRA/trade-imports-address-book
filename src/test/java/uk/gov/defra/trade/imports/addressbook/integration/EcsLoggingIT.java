@@ -80,7 +80,7 @@ class EcsLoggingIT extends IntegrationBase {
   }
 
   @Test
-  void organisationRequest_shouldCarryTheOrganisationNestedAndTheAddressIdAsTheReference()
+  void organisationRequest_shouldCarryTheOrganisationNestedAndTheAddressIdInTheTenantMessage()
       throws Exception {
     CapturedConsole console =
         consoleWhileLoggerAtDebug(
@@ -93,7 +93,8 @@ class EcsLoggingIT extends IntegrationBase {
 
     assertThat(logJson.path("log.level").asText()).isEqualTo("WARN");
     assertThat(logJson.path("tenant").path("id").asText()).isEqualTo(ORGANISATION_ID);
-    assertThat(logJson.path("event").path("reference").asText()).isEqualTo(UNKNOWN_ADDRESS_ID);
+    assertThat(logJson.path("tenant").path("message").asText())
+        .isEqualTo("resource address, resourceId " + UNKNOWN_ADDRESS_ID);
   }
 
   @Nested

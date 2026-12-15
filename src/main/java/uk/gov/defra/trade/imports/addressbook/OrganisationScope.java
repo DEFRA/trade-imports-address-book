@@ -26,7 +26,7 @@ public final class OrganisationScope {
       String notFoundMessage) {
     if (!callerOrganisationId.equals(pathOrganisationId)) {
       throw NotFoundException.organisationMismatch(
-          resourceId, resource, pathOrganisationId, callerOrganisationId, notFoundMessage);
+          resource, resourceId, pathOrganisationId, callerOrganisationId, notFoundMessage);
     }
   }
 }

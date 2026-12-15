@@ -134,12 +134,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(NotFoundException.class)
   public ResponseEntity<Problem> handleNotFoundException(NotFoundException ex) {
     String traceId = MDC.get(TRACE_ID);
-    LogFields.withTenantMessage(
-            LogFields.withReference(log.atWarn(), ex.resourceId()),
-            NamedValuesText.of(
-                "pathOrganisation", ex.pathOrganisation(), "resource", ex.resource()))
-        .setCause(ex)
-        .log("Resource not found");
+    ex.logRefusal(log.atWarn().setCause(ex));
 
     return problemResponse(
         HttpStatus.NOT_FOUND,

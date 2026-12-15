@@ -74,11 +74,11 @@ class AddressScopingIT extends IntegrationBase {
     CapturedLogs.assertOneLineWithFields(
         events,
         Level.WARN,
-        "Refused request",
+        "Resource not found",
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.id", ORG_B,
-            "tenant.message", "pathOrganisation " + ORG_A));
+            "tenant.message", "resource organisation, pathOrganisationId " + ORG_A));
   }
 
   @Test
@@ -96,7 +96,7 @@ class AddressScopingIT extends IntegrationBase {
             events,
             Level.WARN,
             "Resource not found",
-            Map.of("event.reference", id),
+            Map.of("tenant.message", "resource address, resourceId " + id),
             NotFoundException.class,
             "Address " + id + " not found in organisation " + ORG_B);
     assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);

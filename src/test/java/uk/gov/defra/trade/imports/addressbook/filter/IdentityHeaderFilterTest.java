@@ -207,11 +207,11 @@ class IdentityHeaderFilterTest {
     CapturedLogs.assertOneLineWithFields(
         events,
         Level.WARN,
-        "Refused request",
+        "Resource not found",
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.id", "org-b",
-            "tenant.message", "pathOrganisation org-a"));
+            "tenant.message", "resource organisation, pathOrganisationId org-a"));
     assertThat(parseBody(response)).containsEntry("detail", "Resource not found");
   }
 
