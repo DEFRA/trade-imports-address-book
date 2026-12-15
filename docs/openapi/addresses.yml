@@ -655,7 +655,7 @@ components:
           minLength: 1
         phone:
           type: string
-          description: Contact telephone number
+          description: Contact phone number
           example: +44 1463 234567
           maxLength: 20
           minLength: 0
@@ -721,7 +721,7 @@ components:
           example: GB-NIR
         phone:
           type: string
-          description: Contact telephone number
+          description: Contact phone number
         email:
           type: string
           description: Contact email address
@@ -845,7 +845,7 @@ components:
           minLength: 1
         phone:
           type: string
-          description: Contact telephone number
+          description: Contact phone number
           example: +44 1463 234567
           maxLength: 20
           minLength: 0
@@ -912,7 +912,7 @@ components:
           example: GB
         phone:
           type: string
-          description: Contact telephone number
+          description: Contact phone number
         email:
           type: string
           description: Contact email address

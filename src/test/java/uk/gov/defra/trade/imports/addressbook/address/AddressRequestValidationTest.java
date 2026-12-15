@@ -74,37 +74,37 @@ class AddressRequestValidationTest {
             "over-length name",
             validRequest().name(repeatedText(256)).build(),
             "name",
-            "Name must be 255 characters or less"),
+            "Name must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine1",
             validRequest().addressLine1(repeatedText(256)).build(),
             "addressLine1",
-            "Address line 1 must be 255 characters or less"),
+            "Address line 1 must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine2",
             validRequest().addressLine2(repeatedText(256)).build(),
             "addressLine2",
-            "Address line 2 must be 255 characters or less"),
+            "Address line 2 must be 255 characters or fewer"),
         Arguments.of(
             "over-length townOrCity",
             validRequest().townOrCity(repeatedText(101)).build(),
             "townOrCity",
-            "Town or city must be 100 characters or less"),
+            "Town or city must be 100 characters or fewer"),
         Arguments.of(
             "over-length county",
             validRequest().county(repeatedText(101)).build(),
             "county",
-            "County must be 100 characters or less"),
+            "County must be 100 characters or fewer"),
         Arguments.of(
             "over-length postcode",
             validRequest().postcode(repeatedText(13)).build(),
             "postcode",
-            "Postcode must be 12 characters or less"),
+            "Postcode must be 12 characters or fewer"),
         Arguments.of(
             "over-length phone",
             validRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
-            "Telephone number must be 20 characters or less"),
+            "Phone number must be 20 characters or fewer"),
         Arguments.of(
             "phone with letters",
             validRequest().phone("call the office").build(),
@@ -114,7 +114,7 @@ class AddressRequestValidationTest {
             "over-length email",
             validRequest().email(overLengthValidEmail()).build(),
             "email",
-            "Email address must be 254 characters or less"),
+            "Email address must be 254 characters or fewer"),
         Arguments.of(
             "malformed email",
             validRequest().email("not-an-email").build(),

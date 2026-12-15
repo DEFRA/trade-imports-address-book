@@ -61,27 +61,27 @@ class TransporterRequestValidationTest {
             "over-length name",
             validPrivateRequest().name(repeatedText(256)).build(),
             "name",
-            "Name must be 255 characters or less"),
+            "Name must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine1",
             validPrivateRequest().addressLine1(repeatedText(256)).build(),
             "addressLine1",
-            "Address line 1 must be 255 characters or less"),
+            "Address line 1 must be 255 characters or fewer"),
         Arguments.of(
             "over-length townOrCity",
             validPrivateRequest().townOrCity(repeatedText(101)).build(),
             "townOrCity",
-            "Town or city must be 100 characters or less"),
+            "Town or city must be 100 characters or fewer"),
         Arguments.of(
             "over-length postcode",
             validPrivateRequest().postcode(repeatedText(13)).build(),
             "postcode",
-            "Postcode must be 12 characters or less"),
+            "Postcode must be 12 characters or fewer"),
         Arguments.of(
             "over-length phone",
             validPrivateRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
-            "Telephone number must be 20 characters or less"),
+            "Phone number must be 20 characters or fewer"),
         Arguments.of(
             "phone with letters",
             validPrivateRequest().phone("call the office").build(),
@@ -111,7 +111,7 @@ class TransporterRequestValidationTest {
             "over-length approval number",
             validCommercialRequest().approvalNumber(repeatedText(256)).build(),
             "approvalNumber",
-            "Approval number must be 255 characters or less"));
+            "Approval number must be 255 characters or fewer"));
   }
 
   @ParameterizedTest(name = "{0} -> only violation on {2}: {3}")

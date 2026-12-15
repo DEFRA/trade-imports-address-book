@@ -18,7 +18,7 @@ import java.lang.annotation.Target;
 @Documented
 @Constraint(validatedBy = {})
 @NotBlank(message = "Enter a phone number")
-@Size(max = PhoneNumber.MAX_LENGTH, message = "Telephone number must be 20 characters or less")
+@Size(max = PhoneNumber.MAX_LENGTH, message = "Phone number must be 20 characters or fewer")
 @Pattern(
     regexp = PhoneNumber.ALLOWED_CHARACTERS,
     message = PhoneNumber.DISALLOWED_CHARACTERS_MESSAGE)
