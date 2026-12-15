@@ -236,24 +236,17 @@ class AddressCrudIT extends IntegrationBase {
   }
 
   @Test
-  void post_shouldKeepTheCountryCodeAsGiven() throws Exception {
-    RequestBody body =
-        addressBody()
-            .with("name", "Ferme des Deux Rivieres")
-            .with("addressLine1", "12 Rue du Marche")
-            .with("townOrCity", "Calais")
-            .with("postcode", "62100")
-            .with("countryCode", "FR")
-            .with("phone", "+33 3 21 00 00 00")
-            .with("email", "exports@deuxrivieres.example.com");
+  void post_shouldReturnAndStoreThePhoneAsGiven_whenItHoldsDigitsPlusSpacesParenthesesAndHyphens()
+      throws Exception {
+    String phone = "+44 (0)1632-960 001";
 
-    postAddress(body)
+    postAddress(addressBody().with("phone", phone))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.countryCode").value("FR"));
+        .andExpect(jsonPath("$.phone").value(phone));
 
     assertThat(activeAddressesFor(ORGANISATION_ID))
         .singleElement()
-        .satisfies(address -> assertThat(address.getCountryCode()).isEqualTo("FR"));
+        .satisfies(address -> assertThat(address.getPhone()).isEqualTo(phone));
   }
 
   @Test
