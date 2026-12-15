@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.transporter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.phoneNumberOfLength;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.repeatedText;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.validator;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.NORTHERN_IRELAND_COUNTRY_CODE;
@@ -60,27 +61,32 @@ class TransporterRequestValidationTest {
             "over-length name",
             validPrivateRequest().name(repeatedText(256)).build(),
             "name",
-            "Name must be 255 characters or less"),
+            "Name must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine1",
             validPrivateRequest().addressLine1(repeatedText(256)).build(),
             "addressLine1",
-            "Address line 1 must be 255 characters or less"),
+            "Address line 1 must be 255 characters or fewer"),
         Arguments.of(
             "over-length townOrCity",
             validPrivateRequest().townOrCity(repeatedText(101)).build(),
             "townOrCity",
-            "Town or city must be 100 characters or less"),
+            "Town or city must be 100 characters or fewer"),
         Arguments.of(
             "over-length postcode",
             validPrivateRequest().postcode(repeatedText(13)).build(),
             "postcode",
-            "Postcode must be 12 characters or less"),
+            "Postcode must be 12 characters or fewer"),
         Arguments.of(
             "over-length phone",
-            validPrivateRequest().phone(repeatedText(21)).build(),
+            validPrivateRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
-            "Telephone number must be 20 characters or less"),
+            "Phone number must be 20 characters or fewer"),
+        Arguments.of(
+            "phone with letters",
+            validPrivateRequest().phone("call the office").build(),
+            "phone",
+            "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192"),
         Arguments.of(
             "malformed email",
             validPrivateRequest().email("not-an-email").build(),
@@ -103,9 +109,9 @@ class TransporterRequestValidationTest {
             "role is not a supported field"),
         Arguments.of(
             "over-length approval number",
-            validCommercialRequest().approvalNumber(repeatedText(51)).build(),
+            validCommercialRequest().approvalNumber(repeatedText(256)).build(),
             "approvalNumber",
-            "Approval number must be 50 characters or less"));
+            "Approval number must be 255 characters or fewer"));
   }
 
   @ParameterizedTest(name = "{0} -> only violation on {2}: {3}")
@@ -121,6 +127,20 @@ class TransporterRequestValidationTest {
         .filteredOn(violation -> violation.getPropertyPath().toString().equals(expectedProperty))
         .extracting(ConstraintViolation::getMessage)
         .containsExactly(expectedMessage);
+  }
+
+  @Test
+  void aCommercialTransporterWithAnApprovalNumberAtMaximumLengthHasNoViolations() {
+    TransporterRequest request = validCommercialRequest().approvalNumber(repeatedText(255)).build();
+
+    assertThat(validator().validate(request)).isEmpty();
+  }
+
+  @Test
+  void aTransporterWithAPhoneOfEveryAllowedCharacterAtMaximumLengthHasNoViolations() {
+    TransporterRequest request = validPrivateRequest().phone(phoneNumberOfLength(20)).build();
+
+    assertThat(validator().validate(request)).isEmpty();
   }
 
   @Test

@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumber;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
@@ -236,25 +237,29 @@ class AddressCrudIT extends IntegrationBase {
   }
 
   @Test
-  void post_shouldAcceptCountryCodeAsGivenAndFreeStringPhone() throws Exception {
-    RequestBody body =
-        addressBody()
-            .with("name", "Ferme des Deux Rivieres")
-            .with("addressLine1", "12 Rue du Marche")
-            .with("townOrCity", "Calais")
-            .with("postcode", "62100")
-            .with("countryCode", "FR")
-            .with("phone", "ring the office")
-            .with("email", "exports@deuxrivieres.example.com");
+  void post_shouldReturnAndStoreThePhoneAsGiven_whenItHoldsDigitsPlusSpacesParenthesesAndHyphens()
+      throws Exception {
+    String phone = "+44 (0)1632-960 001";
 
-    postAddress(body)
+    postAddress(addressBody().with("phone", phone))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.countryCode").value("FR"))
-        .andExpect(jsonPath("$.phone").value("ring the office"));
+        .andExpect(jsonPath("$.phone").value(phone));
 
     assertThat(activeAddressesFor(ORGANISATION_ID))
         .singleElement()
-        .satisfies(address -> assertThat(address.getCountryCode()).isEqualTo("FR"));
+        .satisfies(address -> assertThat(address.getPhone()).isEqualTo(phone));
+  }
+
+  @Test
+  void post_shouldReturn400KeyedByPhoneAndSaveNothing_whenThePhoneHasLetters() throws Exception {
+    postAddress(addressBody().with("phone", "call the office"))
+        .andExpect(status().isBadRequest())
+        .andExpect(header().string("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+        .andExpect(jsonPath("$.type").value(VALIDATION_ERROR_TYPE))
+        .andExpect(
+            jsonPath("$.errors.phone", contains(PhoneNumber.DISALLOWED_CHARACTERS_MESSAGE)));
+
+    assertThat(activeAddressesFor(ORGANISATION_ID)).isEmpty();
   }
 
   @Test

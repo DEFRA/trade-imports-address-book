@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.address;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.phoneNumberOfLength;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.repeatedText;
 import static uk.gov.defra.trade.imports.addressbook.ValidatorSupport.validator;
 import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.validRequest;
@@ -27,7 +28,7 @@ class AddressRequestValidationTest {
   }
 
   @Test
-  void aFullyPopulatedValidRequestHasNoViolations() {
+  void validate_shouldFindNoViolations_whenEveryFieldIsPopulated() {
     AddressRequest request = validRequest().addressLine2("Unit 3").county("Highland").build();
 
     assertThat(validator().validate(request)).isEmpty();
@@ -73,42 +74,47 @@ class AddressRequestValidationTest {
             "over-length name",
             validRequest().name(repeatedText(256)).build(),
             "name",
-            "Name must be 255 characters or less"),
+            "Name must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine1",
             validRequest().addressLine1(repeatedText(256)).build(),
             "addressLine1",
-            "Address line 1 must be 255 characters or less"),
+            "Address line 1 must be 255 characters or fewer"),
         Arguments.of(
             "over-length addressLine2",
             validRequest().addressLine2(repeatedText(256)).build(),
             "addressLine2",
-            "Address line 2 must be 255 characters or less"),
+            "Address line 2 must be 255 characters or fewer"),
         Arguments.of(
             "over-length townOrCity",
             validRequest().townOrCity(repeatedText(101)).build(),
             "townOrCity",
-            "Town or city must be 100 characters or less"),
+            "Town or city must be 100 characters or fewer"),
         Arguments.of(
             "over-length county",
             validRequest().county(repeatedText(101)).build(),
             "county",
-            "County must be 100 characters or less"),
+            "County must be 100 characters or fewer"),
         Arguments.of(
             "over-length postcode",
             validRequest().postcode(repeatedText(13)).build(),
             "postcode",
-            "Postcode must be 12 characters or less"),
+            "Postcode must be 12 characters or fewer"),
         Arguments.of(
             "over-length phone",
-            validRequest().phone(repeatedText(21)).build(),
+            validRequest().phone(phoneNumberOfLength(21)).build(),
             "phone",
-            "Telephone number must be 20 characters or less"),
+            "Phone number must be 20 characters or fewer"),
+        Arguments.of(
+            "phone with letters",
+            validRequest().phone("call the office").build(),
+            "phone",
+            "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192"),
         Arguments.of(
             "over-length email",
             validRequest().email(overLengthValidEmail()).build(),
             "email",
-            "Email address must be 254 characters or less"),
+            "Email address must be 254 characters or fewer"),
         Arguments.of(
             "malformed email",
             validRequest().email("not-an-email").build(),
@@ -168,7 +174,7 @@ class AddressRequestValidationTest {
 
   @ParameterizedTest(name = "{0} -> only violation on {2}: {3}")
   @MethodSource("invalidFields")
-  void validate_producesOnlyTheDeclaredMessageOnAnInvalidField(
+  void validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid(
       String description, AddressRequest request, String expectedProperty, String expectedMessage) {
     Set<ConstraintViolation<AddressRequest>> violations = validator().validate(request);
 
@@ -188,19 +194,19 @@ class AddressRequestValidationTest {
         Arguments.of(
             "county at max", validRequest().addressLine2("Unit 3").county(repeatedText(100)).build()),
         Arguments.of("postcode at max", validRequest().postcode(repeatedText(12)).build()),
-        Arguments.of("phone at max", validRequest().phone(repeatedText(20)).build()),
+        Arguments.of("phone at max", validRequest().phone(phoneNumberOfLength(20)).build()),
         Arguments.of("email at max", validRequest().email(maxLengthValidEmail()).build()));
   }
 
   @ParameterizedTest(name = "{0} has no violations")
   @MethodSource("fieldsAtMaximumLength")
-  void fieldAtMaximumLengthHasNoViolations(String description, AddressRequest request) {
+  void validate_shouldFindNoViolations_whenAFieldIsAtItsMaximumLength(String description, AddressRequest request) {
     assertThat(validator().validate(request)).isEmpty();
   }
 
   @ParameterizedTest(name = "{0} with any non-blank countryCode has no violations")
   @EnumSource(AddressRole.class)
-  void countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue(AddressRole role) {
+  void validate_shouldAcceptAnyNonBlankCountryCode_forEveryRole(AddressRole role) {
     AddressRequest request =
         validRequest().roles(List.of(role.name())).countryCode(repeatedText(50)).build();
 
@@ -210,14 +216,14 @@ class AddressRequestValidationTest {
   @ParameterizedTest(name = "{0} has no violations")
   @MethodSource(
       "uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport#rolesOneAddressCanHoldTogether")
-  void validate_findsNoViolationForRolesOneAddressCanHoldTogether(List<String> roles) {
+  void validate_shouldFindNoViolations_whenTheRolesCanBeHeldTogether(List<String> roles) {
     AddressRequest request = validRequest().roles(roles).build();
 
     assertThat(validator().validate(request)).isEmpty();
   }
 
   @Test
-  void validate_reportsOnlyTheRolesViolationForAnUnknownRoleAlone() {
+  void validate_shouldReportOnlyTheRolesViolation_whenTheOnlyRoleIsUnknown() {
     AddressRequest request = validRequest().roles(List.of("TRANSPORTER")).build();
 
     assertThat(validator().validate(request))
@@ -226,17 +232,10 @@ class AddressRequestValidationTest {
   }
 
   @Test
-  void roles_collapseRepeatsToTheFirstOfEach() {
+  void roles_shouldKeepTheFirstOfEachRepeatedRole() {
     AddressRequest request =
         validRequest().roles(List.of("CONSIGNOR", "PLACE_OF_ORIGIN", "CONSIGNOR")).build();
 
     assertThat(request.roles()).containsExactly("CONSIGNOR", "PLACE_OF_ORIGIN");
-  }
-
-  @Test
-  void phoneIsNotFormatValidatedSoAFreeStringIsAccepted() {
-    AddressRequest request = validRequest().phone("call the office").build();
-
-    assertThat(validator().validate(request)).isEmpty();
   }
 }

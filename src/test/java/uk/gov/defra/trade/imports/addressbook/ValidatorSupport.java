@@ -3,11 +3,6 @@ package uk.gov.defra.trade.imports.addressbook;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
-/**
- * The Bean Validation {@link Validator} for this test package, plus the over-length text
- * generator used to build an over-maximum field. One factory for the whole test run: a validator
- * carries no per-test state, so there is nothing to tear down between tests.
- */
 public final class ValidatorSupport {
 
   private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
@@ -20,5 +15,10 @@ public final class ValidatorSupport {
 
   public static String repeatedText(int length) {
     return "a".repeat(length);
+  }
+
+  public static String phoneNumberOfLength(int length) {
+    String sampleNumber = "+44 (0) 1632-960 001";
+    return sampleNumber.repeat(length / sampleNumber.length() + 1).substring(0, length);
   }
 }

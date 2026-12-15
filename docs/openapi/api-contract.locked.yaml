@@ -665,6 +665,7 @@ components:
           type: string
           maxLength: 20
           minLength: 1
+          pattern: ^[0-9 +()-]*$
         email:
           type: string
           maxLength: 254
@@ -816,6 +817,7 @@ components:
           type: string
           maxLength: 20
           minLength: 1
+          pattern: ^[0-9 +()-]*$
         email:
           type: string
           maxLength: 254
@@ -824,7 +826,7 @@ components:
           $ref: '#/components/schemas/TransporterType'
         approvalNumber:
           type: string
-          maxLength: 50
+          maxLength: 255
       required:
       - addressLine1
       - countryCode

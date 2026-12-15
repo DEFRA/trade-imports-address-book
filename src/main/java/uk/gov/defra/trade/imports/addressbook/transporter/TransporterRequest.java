@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumber;
 
 /**
  * Create/replace request body for a transporter. Every field is camelCase on the wire, under its
@@ -21,7 +22,7 @@ import lombok.Builder;
 @Schema(description = "Create or replace a transporter in the caller's address book")
 public record TransporterRequest(
     @NotBlank(message = "Enter a name or organisation")
-        @Size(max = 255, message = "Name must be 255 characters or less")
+        @Size(max = 255, message = "Name must be 255 characters or fewer")
         @Schema(
             description = "Display name for the transporter",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -30,7 +31,7 @@ public record TransporterRequest(
             example = "Highland Haulage Ltd")
         String name,
     @NotBlank(message = "Enter address line 1")
-        @Size(max = 255, message = "Address line 1 must be 255 characters or less")
+        @Size(max = 255, message = "Address line 1 must be 255 characters or fewer")
         @Schema(
             description = "First line of the postal address",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -38,11 +39,11 @@ public record TransporterRequest(
             maxLength = 255,
             example = "14 Drover's Way")
         String addressLine1,
-    @Size(max = 255, message = "Address line 2 must be 255 characters or less")
+    @Size(max = 255, message = "Address line 2 must be 255 characters or fewer")
         @Schema(description = "Second line of the postal address", maxLength = 255)
         String addressLine2,
     @NotBlank(message = "Enter a town or city")
-        @Size(max = 100, message = "Town or city must be 100 characters or less")
+        @Size(max = 100, message = "Town or city must be 100 characters or fewer")
         @Schema(
             description = "Town or city",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -50,11 +51,11 @@ public record TransporterRequest(
             maxLength = 100,
             example = "Inverness")
         String townOrCity,
-    @Size(max = 100, message = "County must be 100 characters or less")
+    @Size(max = 100, message = "County must be 100 characters or fewer")
         @Schema(description = "County or region", maxLength = 100)
         String county,
     @NotBlank(message = "Enter a postcode or Zip code")
-        @Size(max = 12, message = "Postcode must be 12 characters or less")
+        @Size(max = 12, message = "Postcode must be 12 characters or fewer")
         @Schema(
             description = "Postal or ZIP code",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -69,18 +70,18 @@ public record TransporterRequest(
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "GB-NIR")
         String countryCode,
-    @NotBlank(message = "Enter a phone number")
-        @Size(max = 20, message = "Telephone number must be 20 characters or less")
+    @PhoneNumber
         @Schema(
-            description = "Contact telephone number",
+            description = "Contact phone number",
             requiredMode = Schema.RequiredMode.REQUIRED,
             minLength = 1,
-            maxLength = 20,
+            maxLength = PhoneNumber.MAX_LENGTH,
+            pattern = PhoneNumber.ALLOWED_CHARACTERS,
             example = "+44 1463 234567")
         String phone,
     @NotBlank(message = "Enter an email address")
         @Email(message = "Enter an email address in the correct format")
-        @Size(max = 254, message = "Email address must be 254 characters or less")
+        @Size(max = 254, message = "Email address must be 254 characters or fewer")
         @Schema(
             description = "Contact email address",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -93,10 +94,10 @@ public record TransporterRequest(
             description = "Whether this transporter is privately operated or a commercial haulier",
             requiredMode = Schema.RequiredMode.REQUIRED)
         TransporterType type,
-    @Size(max = 50, message = "Approval number must be 50 characters or less")
+    @Size(max = 255, message = "Approval number must be 255 characters or fewer")
         @Schema(
             description = "A commercial transporter's approval number; absent for a private one",
-            maxLength = 50,
+            maxLength = 255,
             example = "UK/BELF/T2/00104115")
         String approvalNumber,
     @Null(message = "roles is not a supported field")
