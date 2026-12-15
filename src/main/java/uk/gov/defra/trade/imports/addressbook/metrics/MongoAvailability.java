@@ -60,7 +60,12 @@ public class MongoAvailability implements ClusterListener {
   }
 
   private static void logUnavailable(List<ServerDescription> servers) {
-    serversLine(log.atWarn(), servers)
+    LogFields.withTenantMessage(
+            log.atWarn(), NamedValuesText.of(
+                "connectedServers",
+                addressesOf(servers.stream().filter(MongoAvailability::isConnected).toList()),
+                "failedServers",
+                addressesOf(servers.stream().filter(MongoAvailability::hasFailed).toList())))
         .setCause(firstFailure(servers))
         .log("MongoDB is unavailable, no server accepts writes");
   }
@@ -75,7 +80,11 @@ public class MongoAvailability implements ClusterListener {
   }
 
   private static boolean isChecked(ServerDescription server) {
-    return isConnected(server) || server.getException() != null;
+    return isConnected(server) || hasFailed(server);
+  }
+
+  private static boolean hasFailed(ServerDescription server) {
+    return server.getException() != null;
   }
 
   private static boolean isConnected(ServerDescription server) {

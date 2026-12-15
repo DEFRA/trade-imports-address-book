@@ -1,8 +1,10 @@
 package uk.gov.defra.trade.imports.addressbook.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.MongoClusterEvents.failing;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.MongoClusterEvents.primary;
@@ -113,7 +115,7 @@ class MongoAvailabilityTest {
         lines,
         Level.WARN,
         "MongoDB is unavailable, no server accepts writes",
-        Map.of("tenant.message", "servers mongo-1:27017,mongo-2:27017"),
+        Map.of("tenant.message", "failedServers mongo-1:27017,mongo-2:27017"),
         MongoSocketOpenException.class,
         "refused");
   }
@@ -134,9 +136,30 @@ class MongoAvailabilityTest {
         lines,
         Level.WARN,
         "MongoDB is unavailable, no server accepts writes",
-        Map.of("tenant.message", "servers mongo-1:27017,mongo-2:27017"),
+        Map.of("tenant.message", "connectedServers mongo-2:27017, failedServers mongo-1:27017"),
         MongoSocketOpenException.class,
         "refused");
+  }
+
+  @Test
+  void clusterDescriptionChanged_logsOnceAtWarnNamingTheConnectedServersWithNoFailure_whenEveryServerIsASecondary() {
+    report(availability, primary(FIRST), primary(SECOND));
+
+    List<ILoggingEvent> lines =
+        loggedBy(
+            MongoAvailability.class,
+            () -> {
+              report(availability, secondary(FIRST), secondary(SECOND));
+              report(availability, secondary(FIRST), secondary(SECOND));
+            });
+
+    assertThat(availability.state()).isEqualTo(MongoAvailability.State.UNAVAILABLE);
+    ILoggingEvent line =
+        assertOneLine(lines, Level.WARN, "MongoDB is unavailable, no server accepts writes");
+    assertThat(keyValues(line))
+        .containsOnly(
+            Map.entry("tenant.message", "connectedServers mongo-1:27017,mongo-2:27017"));
+    assertThat(line.getThrowableProxy()).isNull();
   }
 
   @Test
