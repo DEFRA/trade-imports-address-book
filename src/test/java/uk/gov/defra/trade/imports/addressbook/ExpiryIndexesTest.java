@@ -130,8 +130,9 @@ class ExpiryIndexesTest {
   void createIndexes_outsideProdLogsEachTtlIndexAndItsDocumentType() {
     // Given
     MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-    when(mongoTemplate.indexOps(Address.class)).thenReturn(mock(IndexOperations.class));
-    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(mock(IndexOperations.class));
+    IndexOperations indexOperations = mock(IndexOperations.class);
+    when(mongoTemplate.indexOps(Address.class)).thenReturn(indexOperations);
+    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(indexOperations);
     ExpiryIndexes expiryIndexes = new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "dev"));
 
     // When
