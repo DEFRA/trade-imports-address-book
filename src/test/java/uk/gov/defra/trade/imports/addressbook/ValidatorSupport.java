@@ -3,11 +3,6 @@ package uk.gov.defra.trade.imports.addressbook;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
-/**
- * The Bean Validation {@link Validator} for this test package, plus generators of text of a given
- * length to build a field at or over its maximum. One factory for the whole test run: a validator
- * carries no per-test state, so there is nothing to tear down between tests.
- */
 public final class ValidatorSupport {
 
   private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
