@@ -73,7 +73,10 @@ class EcsLoggingIT extends IntegrationBase {
             RequestTracingFilter.class.getName(),
             () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
 
-    assertThat(console.firstJsonLineWithMessage("Request completed").has("trace")).isFalse();
+    assertThat(console.jsonLines())
+        .filteredOn(EcsLoggingIT::isRequestLine)
+        .isNotEmpty()
+        .noneMatch(line -> line.has("trace") || line.has("trace.id"));
   }
 
   @Test
@@ -137,6 +140,10 @@ class EcsLoggingIT extends IntegrationBase {
       logger.setLevel(configuredLevel);
     }
     return console;
+  }
+
+  private static boolean isRequestLine(JsonNode line) {
+    return line.path("url").has("path");
   }
 
   @FunctionalInterface
