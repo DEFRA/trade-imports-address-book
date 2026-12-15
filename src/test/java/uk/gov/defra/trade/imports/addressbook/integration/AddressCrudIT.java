@@ -17,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.defra.trade.imports.addressbook.PhoneNumberRule;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumber;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
@@ -257,7 +257,7 @@ class AddressCrudIT extends IntegrationBase {
         .andExpect(header().string("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE))
         .andExpect(jsonPath("$.type").value(VALIDATION_ERROR_TYPE))
         .andExpect(
-            jsonPath("$.errors.phone", contains(PhoneNumberRule.DISALLOWED_CHARACTERS_MESSAGE)));
+            jsonPath("$.errors.phone", contains(PhoneNumber.DISALLOWED_CHARACTERS_MESSAGE)));
 
     assertThat(activeAddressesFor(ORGANISATION_ID)).isEmpty();
   }

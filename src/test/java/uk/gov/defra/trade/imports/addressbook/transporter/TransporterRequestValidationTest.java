@@ -86,7 +86,7 @@ class TransporterRequestValidationTest {
             "phone with letters",
             validPrivateRequest().phone("call the office").build(),
             "phone",
-            "Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192"),
+            "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192"),
         Arguments.of(
             "malformed email",
             validPrivateRequest().email("not-an-email").build(),

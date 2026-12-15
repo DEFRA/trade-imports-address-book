@@ -5,10 +5,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
-import uk.gov.defra.trade.imports.addressbook.PhoneNumberRule;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumber;
 
 /**
  * Create/replace request body for a transporter. Every field is camelCase on the wire, under its
@@ -71,16 +70,13 @@ public record TransporterRequest(
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "GB-NIR")
         String countryCode,
-    @NotBlank(message = "Enter a phone number")
-        @Size(max = 20, message = "Telephone number must be 20 characters or less")
-        @Pattern(
-            regexp = PhoneNumberRule.ALLOWED_CHARACTERS,
-            message = PhoneNumberRule.DISALLOWED_CHARACTERS_MESSAGE)
+    @PhoneNumber
         @Schema(
             description = "Contact telephone number",
             requiredMode = Schema.RequiredMode.REQUIRED,
             minLength = 1,
-            maxLength = 20,
+            maxLength = PhoneNumber.MAX_LENGTH,
+            pattern = PhoneNumber.ALLOWED_CHARACTERS,
             example = "+44 1463 234567")
         String phone,
     @NotBlank(message = "Enter an email address")
