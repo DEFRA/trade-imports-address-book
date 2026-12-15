@@ -6,7 +6,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Duration;
+import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -21,6 +23,8 @@ import org.springframework.data.mongodb.core.index.IndexDefinition;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.addressbook.transporter.Transporter;
 
 class ExpiryIndexesTest {
@@ -120,6 +124,31 @@ class ExpiryIndexesTest {
     assertThat(transporterCaptor.getValue().getIndexOptions())
         .isEqualTo(
             new Document("name", "transporter_expire_at_ttl").append("expireAfterSeconds", 0L));
+  }
+
+  @Test
+  void createIndexes_outsideProdLogsEachTtlIndexAndItsDocumentType() {
+    // Given
+    MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+    when(mongoTemplate.indexOps(Address.class)).thenReturn(mock(IndexOperations.class));
+    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(mock(IndexOperations.class));
+    ExpiryIndexes expiryIndexes = new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "dev"));
+
+    // When
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(ExpiryIndexes.class, expiryIndexes::createIndexes);
+
+    // Then
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new LoggedLine(
+                "Expiry TTL index is in place",
+                null,
+                "index address_expire_at_ttl, documentType Address"),
+            new LoggedLine(
+                "Expiry TTL index is in place",
+                null,
+                "index transporter_expire_at_ttl, documentType Transporter"));
   }
 
   @Test
