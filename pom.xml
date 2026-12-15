@@ -182,6 +182,11 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <ecs.log.name>unit</ecs.log.name>
+          </systemPropertyVariables>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -196,6 +201,9 @@
         </executions>
         <configuration>
           <skipTests>${skipTests}</skipTests>
+          <systemPropertyVariables>
+            <ecs.log.name>integration</ecs.log.name>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
       <!-- JaCoCo Code Coverage -->
