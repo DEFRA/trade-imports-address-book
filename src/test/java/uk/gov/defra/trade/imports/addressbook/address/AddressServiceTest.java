@@ -99,7 +99,7 @@ class AddressServiceTest {
   }
 
   @Test
-  void create_logsTheNewAddressIdAndOrganisationId() {
+  void create_logsTheNewAddressId() {
     when(repository.save(any(Address.class)))
         .thenAnswer(
             invocation -> {
@@ -113,7 +113,8 @@ class AddressServiceTest {
         loggedBy(AddressService.class, () -> service.create(request, ORG));
 
     assertThat(CapturedLogs.loggedLinesOf(events))
-        .containsExactly(new CapturedLogs.LoggedLine("Created address", STORED_ADDRESS_ID, null));
+        .containsExactly(
+            new CapturedLogs.LoggedLine("Created address", null, "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -317,7 +318,7 @@ class AddressServiceTest {
   }
 
   @Test
-  void update_logsTheAddressIdAndOrganisationId() {
+  void update_logsTheAddressId() {
     when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
         .thenReturn(Optional.of(storedAddress(ORG, AddressStatus.ACTIVE).build()));
     when(repository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -327,11 +328,12 @@ class AddressServiceTest {
         loggedBy(AddressService.class, () -> service.update(STORED_ADDRESS_ID, request, ORG));
 
     assertThat(CapturedLogs.loggedLinesOf(events))
-        .containsExactly(new CapturedLogs.LoggedLine("Updated address", STORED_ADDRESS_ID, null));
+        .containsExactly(
+            new CapturedLogs.LoggedLine("Updated address", null, "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
-  void delete_ofAnActiveAddressLogsTheAddressIdAndOrganisationId() {
+  void delete_ofAnActiveAddressLogsTheAddressId() {
     when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
         .thenReturn(Optional.of(storedAddress(ORG, AddressStatus.ACTIVE).build()));
     when(repository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -341,7 +343,8 @@ class AddressServiceTest {
 
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
-            new CapturedLogs.LoggedLine("Soft-deleted address", STORED_ADDRESS_ID, null));
+            new CapturedLogs.LoggedLine(
+                "Soft-deleted address", null, "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -355,7 +358,9 @@ class AddressServiceTest {
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new CapturedLogs.LoggedLine(
-                "Address already deleted, left unchanged", STORED_ADDRESS_ID, null));
+                "Address already deleted, left unchanged",
+                null,
+                "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
