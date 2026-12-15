@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.defra.trade.imports.addressbook.PhoneNumberRule;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
@@ -247,6 +248,18 @@ class AddressCrudIT extends IntegrationBase {
     assertThat(activeAddressesFor(ORGANISATION_ID))
         .singleElement()
         .satisfies(address -> assertThat(address.getPhone()).isEqualTo(phone));
+  }
+
+  @Test
+  void post_shouldReturn400KeyedByPhoneAndSaveNothing_whenThePhoneHasLetters() throws Exception {
+    postAddress(addressBody().with("phone", "call the office"))
+        .andExpect(status().isBadRequest())
+        .andExpect(header().string("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+        .andExpect(jsonPath("$.type").value(VALIDATION_ERROR_TYPE))
+        .andExpect(
+            jsonPath("$.errors.phone", contains(PhoneNumberRule.DISALLOWED_CHARACTERS_MESSAGE)));
+
+    assertThat(activeAddressesFor(ORGANISATION_ID)).isEmpty();
   }
 
   @Test
