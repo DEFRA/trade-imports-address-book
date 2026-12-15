@@ -28,7 +28,7 @@ class AddressRequestValidationTest {
   }
 
   @Test
-  void aFullyPopulatedValidRequestHasNoViolations() {
+  void validate_shouldFindNoViolations_whenEveryFieldIsPopulated() {
     AddressRequest request = validRequest().addressLine2("Unit 3").county("Highland").build();
 
     assertThat(validator().validate(request)).isEmpty();
@@ -174,7 +174,7 @@ class AddressRequestValidationTest {
 
   @ParameterizedTest(name = "{0} -> only violation on {2}: {3}")
   @MethodSource("invalidFields")
-  void validate_producesOnlyTheDeclaredMessageOnAnInvalidField(
+  void validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid(
       String description, AddressRequest request, String expectedProperty, String expectedMessage) {
     Set<ConstraintViolation<AddressRequest>> violations = validator().validate(request);
 
@@ -200,13 +200,13 @@ class AddressRequestValidationTest {
 
   @ParameterizedTest(name = "{0} has no violations")
   @MethodSource("fieldsAtMaximumLength")
-  void fieldAtMaximumLengthHasNoViolations(String description, AddressRequest request) {
+  void validate_shouldFindNoViolations_whenAFieldIsAtItsMaximumLength(String description, AddressRequest request) {
     assertThat(validator().validate(request)).isEmpty();
   }
 
   @ParameterizedTest(name = "{0} with any non-blank countryCode has no violations")
   @EnumSource(AddressRole.class)
-  void countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue(AddressRole role) {
+  void validate_shouldAcceptAnyNonBlankCountryCode_forEveryRole(AddressRole role) {
     AddressRequest request =
         validRequest().roles(List.of(role.name())).countryCode(repeatedText(50)).build();
 
@@ -216,14 +216,14 @@ class AddressRequestValidationTest {
   @ParameterizedTest(name = "{0} has no violations")
   @MethodSource(
       "uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport#rolesOneAddressCanHoldTogether")
-  void validate_findsNoViolationForRolesOneAddressCanHoldTogether(List<String> roles) {
+  void validate_shouldFindNoViolations_whenTheRolesCanBeHeldTogether(List<String> roles) {
     AddressRequest request = validRequest().roles(roles).build();
 
     assertThat(validator().validate(request)).isEmpty();
   }
 
   @Test
-  void validate_reportsOnlyTheRolesViolationForAnUnknownRoleAlone() {
+  void validate_shouldReportOnlyTheRolesViolation_whenTheOnlyRoleIsUnknown() {
     AddressRequest request = validRequest().roles(List.of("TRANSPORTER")).build();
 
     assertThat(validator().validate(request))
@@ -232,7 +232,7 @@ class AddressRequestValidationTest {
   }
 
   @Test
-  void roles_collapseRepeatsToTheFirstOfEach() {
+  void roles_shouldKeepTheFirstOfEachRepeatedRole() {
     AddressRequest request =
         validRequest().roles(List.of("CONSIGNOR", "PLACE_OF_ORIGIN", "CONSIGNOR")).build();
 
