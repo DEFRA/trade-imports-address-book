@@ -18,6 +18,7 @@ public final class ValidatorSupport {
   }
 
   public static String phoneNumberOfLength(int length) {
-    return "+44 (0) 1632-960 001".repeat(length / 20 + 1).substring(0, length);
+    String sampleNumber = "+44 (0) 1632-960 001";
+    return sampleNumber.repeat(length / sampleNumber.length() + 1).substring(0, length);
   }
 }
