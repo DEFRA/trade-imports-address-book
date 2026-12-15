@@ -295,7 +295,9 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), transporterId).log("Fetching transporter");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
+        .log("Fetching transporter");
     Transporter transporter =
         transporterService
             .get(transporterId, organisationId)
@@ -367,7 +369,9 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), transporterId).log("Replacing transporter");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
+        .log("Replacing transporter");
     Transporter updated = transporterService.update(transporterId, request, organisationId);
     return transporterMapper.toResponse(updated);
   }
@@ -419,7 +423,9 @@ public class TransporterController {
         orgId,
         organisationId,
         TransporterService.TRANSPORTER_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), transporterId).log("Deleting transporter");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
+        .log("Deleting transporter");
     transporterService.delete(transporterId, organisationId);
     return ResponseEntity.noContent().build();
   }

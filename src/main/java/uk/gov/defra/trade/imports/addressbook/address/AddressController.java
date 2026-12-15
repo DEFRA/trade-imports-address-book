@@ -291,7 +291,9 @@ public class AddressController {
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), addressId).log("Fetching address");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
+        .log("Fetching address");
     Address address =
         addressService
             .get(addressId, organisationId)
@@ -359,7 +361,9 @@ public class AddressController {
       @Valid @RequestBody AddressRequest request) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), addressId).log("Replacing address");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
+        .log("Replacing address");
     Address updated = addressService.update(addressId, request, organisationId);
     return addressMapper.toResponse(updated);
   }
@@ -406,7 +410,9 @@ public class AddressController {
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
         RESOURCE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
-    LogFields.withReference(log.atInfo(), addressId).log("Deleting address");
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
+        .log("Deleting address");
     addressService.delete(addressId, organisationId);
     return ResponseEntity.noContent().build();
   }

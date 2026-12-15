@@ -18,6 +18,7 @@ import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /** Lists, creates, reads, updates and soft-deletes an organisation's transporters. */
 @Service
@@ -30,6 +31,8 @@ public class TransporterService {
    * book never confirms that another organisation holds a given id.
    */
   static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
+
+  static final String TRANSPORTER_ID = "transporterId";
 
   private final TransporterRepository repository;
   private final TransporterMapper transporterMapper;
@@ -124,7 +127,8 @@ public class TransporterService {
     stampExpiry(transporter);
 
     Transporter saved = repository.save(transporter);
-    LogFields.withReference(log.atInfo(), saved.getId()).log("Created transporter");
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, saved.getId()))
+        .log("Created transporter");
     return saved;
   }
 
@@ -171,7 +175,8 @@ public class TransporterService {
     transporterMapper.updateEntity(request, existing);
 
     Transporter saved = repository.save(existing);
-    LogFields.withReference(log.atInfo(), saved.getId()).log("Updated transporter");
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, saved.getId()))
+        .log("Updated transporter");
     return saved;
   }
 
@@ -196,6 +201,7 @@ public class TransporterService {
 
     existing.setStatus(TransporterStatus.DELETED);
     repository.save(existing);
-    LogFields.withReference(log.atInfo(), existing.getId()).log("Soft-deleted transporter");
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, existing.getId()))
+        .log("Soft-deleted transporter");
   }
 }
