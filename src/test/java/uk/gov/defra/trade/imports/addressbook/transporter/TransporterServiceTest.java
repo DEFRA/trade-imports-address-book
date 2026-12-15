@@ -8,10 +8,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.addressbook.PageTestSupport.pageOf;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.STORED_TRANSPORTER_ID;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.storedTransporter;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.validCommercialRequest;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Arrays;
@@ -29,6 +31,7 @@ import org.springframework.data.domain.Sort;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.BadRequestException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 @ExtendWith(MockitoExtension.class)
 class TransporterServiceTest {
@@ -129,6 +132,60 @@ class TransporterServiceTest {
     service.delete(STORED_TRANSPORTER_ID, ORG);
 
     assertThat(captor.getValue().getStatus()).isEqualTo(TransporterStatus.DELETED);
+  }
+
+  @Test
+  void create_logsTheNewTransporterId() {
+    when(repository.save(any(Transporter.class)))
+        .thenAnswer(
+            invocation -> {
+              Transporter saved = invocation.getArgument(0);
+              saved.setId(STORED_TRANSPORTER_ID);
+              return saved;
+            });
+    TransporterRequest request = validCommercialRequest().build();
+
+    List<ILoggingEvent> events =
+        loggedBy(TransporterService.class, () -> service.create(request, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Created transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
+  }
+
+  @Test
+  void update_logsTheTransporterId() {
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(storedTransporter(ORG, TransporterStatus.ACTIVE).build()));
+    when(repository.save(any(Transporter.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    TransporterRequest request = validCommercialRequest().build();
+
+    List<ILoggingEvent> events =
+        loggedBy(
+            TransporterService.class, () -> service.update(STORED_TRANSPORTER_ID, request, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Updated transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
+  }
+
+  @Test
+  void delete_ofAnActiveTransporterLogsTheTransporterId() {
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(storedTransporter(ORG, TransporterStatus.ACTIVE).build()));
+    when(repository.save(any(Transporter.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    List<ILoggingEvent> events =
+        loggedBy(TransporterService.class, () -> service.delete(STORED_TRANSPORTER_ID, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Soft-deleted transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
   }
 
   @Test
