@@ -45,7 +45,7 @@ public class RequestTracingFilter extends OncePerRequestFilter {
 
       log.atDebug()
           .addKeyValue(HTTP_RESPONSE_STATUS_CODE, response.getStatus())
-          .log("Request completed");
+          .log("Response sent");
     } finally {
       MDC.clear();
     }

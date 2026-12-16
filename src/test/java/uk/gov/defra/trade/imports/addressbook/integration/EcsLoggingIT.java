@@ -34,11 +34,11 @@ class EcsLoggingIT extends IntegrationBase {
                     .perform(get(UNKNOWN_PATH).header("x-cdp-request-id", "test-trace-123"))
                     .andExpect(status().isNotFound()));
 
-    JsonNode logJson = console.firstJsonLineWithMessage("Request completed");
+    JsonNode logJson = console.firstJsonLineWithMessage("Response sent");
 
     assertThat(logJson.has("@timestamp")).isTrue();
     assertThat(logJson.path("log.level").asText()).isEqualTo("DEBUG");
-    assertThat(logJson.path("message").asText()).isEqualTo("Request completed");
+    assertThat(logJson.path("message").asText()).isEqualTo("Response sent");
     assertThat(logJson.path("http").path("response").path("status_code").asInt()).isEqualTo(404);
     assertThat(logJson.path("trace").path("id").asText()).isEqualTo("test-trace-123");
     assertThat(logJson.path("http").path("request").path("method").asText()).isEqualTo("GET");
@@ -60,7 +60,7 @@ class EcsLoggingIT extends IntegrationBase {
             });
 
     assertThat(
-            console.firstJsonLineWithMessage("Request completed").path("url").path("path").asText())
+            console.firstJsonLineWithMessage("Response sent").path("url").path("path").asText())
         .isEqualTo(UNKNOWN_PATH);
     assertThat(console.jsonLines())
         .noneMatch(line -> line.path("url").path("path").asText().contains("/health"));
