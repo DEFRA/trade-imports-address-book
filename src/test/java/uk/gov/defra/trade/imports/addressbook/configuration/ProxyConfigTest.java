@@ -102,7 +102,7 @@ class ProxyConfigTest {
   }
 
   @Test
-  void configureProxy_unparseableUrl_setsNoProxyAndLogsOneErrorLineWhoseCauseIsTheStandInForTheParseFailure() {
+  void configureProxy_unparseableUrl_setsNoProxyAndLogsOneErrorLineWithTheRedactedUrlAndTheParseReasonAndTheStandInAsItsCause() {
     ProxyConfig config = new ProxyConfig("http://proxy-user:s3cret-password@proxy example:3128");
 
     List<ILoggingEvent> events = CapturedLogs.loggedBy(ProxyConfig.class, config::configureProxy);
@@ -110,7 +110,10 @@ class ProxyConfigTest {
     assertThat(System.getProperty("http.proxyHost")).isNull();
     ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
     assertThat(CapturedLogs.keyValues(line))
-        .isEqualTo(Map.of("tenant.message", "proxy http://***@proxy example:3128"));
+        .isEqualTo(
+            Map.of(
+                "tenant.message",
+                "proxy http://***@proxy example:3128, reason Illegal character in authority"));
     CapturedLogs.assertLogsStandInFor(line, IllegalArgumentException.class);
   }
 

@@ -8,6 +8,7 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.SocketAddress;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
@@ -71,10 +72,16 @@ public class ProxyConfig {
 
     } catch (IllegalArgumentException e) {
       LogFields.withTenantMessage(
-              log.atError(), NamedValuesText.of(PROXY, redactCredentials(proxyUrl)))
+              log.atError(),
+              NamedValuesText.of(
+                  PROXY, redactCredentials(proxyUrl), "reason", parseReasonOf(e)))
           .setCause(ExceptionWithoutInput.standingInFor(e))
           .log("Failed to parse HTTP_PROXY");
     }
+  }
+
+  private static String parseReasonOf(IllegalArgumentException e) {
+    return e.getCause() instanceof URISyntaxException syntax ? syntax.getReason() : null;
   }
 
   static String redactCredentials(String proxyUrl) {
