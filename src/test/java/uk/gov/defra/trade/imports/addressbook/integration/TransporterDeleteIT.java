@@ -6,12 +6,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import uk.gov.defra.trade.imports.addressbook.transporter.Transporter;
+import uk.gov.defra.trade.imports.addressbook.transporter.TransporterController;
 
 class TransporterDeleteIT extends IntegrationBase {
 
@@ -25,6 +31,22 @@ class TransporterDeleteIT extends IntegrationBase {
 
     listTransporters().andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
     getTransporter(id).andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(true));
+  }
+
+  @Test
+  void delete_shouldLogTheDeleteWithTheTransporterId() throws Exception {
+    String id = createdResourceId(postTransporter(transporterBody()));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class,
+            () -> deleteTransporter(id).andExpect(status().isNoContent()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Deleting transporter",
+        Map.of("tenant.message", "transporterId " + id));
   }
 
   @Test

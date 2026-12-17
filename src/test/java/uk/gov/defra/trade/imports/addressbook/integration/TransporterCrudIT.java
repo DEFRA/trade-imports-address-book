@@ -4,13 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import uk.gov.defra.trade.imports.addressbook.transporter.Transporter;
+import uk.gov.defra.trade.imports.addressbook.transporter.TransporterController;
 
 class TransporterCrudIT extends IntegrationBase {
 
@@ -109,6 +115,62 @@ class TransporterCrudIT extends IntegrationBase {
     JsonNode after = transporterJson(id);
     assertThat(Instant.parse(after.get("createdAt").asText())).isEqualTo(createdAt);
     assertThat(Instant.parse(after.get("modifiedAt").asText())).isAfter(baselineModifiedAt);
+  }
+
+  @Test
+  void post_shouldLogTheCreateUnderAFixedMessage() throws Exception {
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class,
+            () -> postTransporter(transporterBody()).andExpect(status().isCreated()));
+
+    CapturedLogs.assertOneLineWithFields(lines, Level.INFO, "Creating transporter", Map.of());
+  }
+
+  @Test
+  void get_shouldLogTheFetchWithTheTransporterId() throws Exception {
+    String id = createdResourceId(postTransporter(transporterBody()));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class, () -> getTransporter(id).andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Fetching transporter",
+        Map.of("tenant.message", "transporterId " + id));
+  }
+
+  @Test
+  void put_shouldLogTheReplaceWithTheTransporterId() throws Exception {
+    String id = createdResourceId(postTransporter(transporterBody()));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class,
+            () ->
+                putTransporterAs(ORGANISATION_ID, ORGANISATION_ID, id, transporterBody())
+                    .andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Replacing transporter",
+        Map.of("tenant.message", "transporterId " + id));
+  }
+
+  @Test
+  void list_shouldLogTheListWithQPresentFalse() throws Exception {
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class, () -> listTransporters().andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Listing transporters",
+        Map.of("tenant.message", "page 1, qPresent false"));
   }
 
   private JsonNode transporterJson(String id) throws Exception {

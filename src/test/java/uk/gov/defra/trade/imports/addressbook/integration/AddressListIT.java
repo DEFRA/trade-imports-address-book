@@ -11,8 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.defra.trade.imports.addressbook.ListPaging.DEFAULT_PAGE_SIZE;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,8 +27,10 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class AddressListIT extends IntegrationBase {
 
@@ -309,5 +314,18 @@ class AddressListIT extends IntegrationBase {
       throws Exception {
     listAddresses("role", "CONSIGNOR", "role", "TRANSPORTER")
         .andExpect(badRequestProblemWithNoErrors());
+  }
+
+  @Test
+  void list_shouldLogTheListWithQPresentFalse() throws Exception {
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class, () -> listAddresses().andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Listing addresses",
+        Map.of("tenant.message", "page 1, qPresent false"));
   }
 }
