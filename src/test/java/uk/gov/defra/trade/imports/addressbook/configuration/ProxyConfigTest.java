@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class ProxyConfigTest {
@@ -147,7 +148,8 @@ class ProxyConfigTest {
   }
 
   @Test
-  void proxySelector_connectFailed_logsOneDebugLineWithTheUriTheProxyAndTheCause() {
+  void
+      proxySelector_connectFailed_logsOneDebugLineWithTheUrlWithoutItsQueryTheProxyHostAndPortAndTheCause() {
     ProxyConfig config = new ProxyConfig("http://proxy.example:3128");
     config.configureProxy();
     ProxySelector selector = ProxySelector.getDefault();
@@ -158,7 +160,7 @@ class ProxyConfigTest {
             Level.DEBUG,
             () ->
                 selector.connectFailed(
-                    URI.create("http://external.example/api"),
+                    URI.create("http://external.example/api?token=abc"),
                     InetSocketAddress.createUnresolved("proxy.example", 3128),
                     new IOException("connection refused")));
 
@@ -167,8 +169,8 @@ class ProxyConfigTest {
         Level.DEBUG,
         "Proxy connection failed",
         Map.of(
-            "tenant.message",
-            "uri http://external.example/api, proxy proxy.example/<unresolved>:3128"),
+            LogFields.URL_FULL, "http://external.example/api",
+            LogFields.SERVER_ADDRESS, "proxy.example:3128"),
         IOException.class,
         "connection refused");
   }

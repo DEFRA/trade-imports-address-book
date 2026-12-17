@@ -137,11 +137,24 @@ public class ProxyConfig {
 
       @Override
       public void connectFailed(URI uri, SocketAddress sa, java.io.IOException ioe) {
-        LogFields.withTenantMessage(
-                log.atDebug(), NamedValuesText.of("uri", uri, PROXY, sa))
+        log.atDebug()
+            .addKeyValue(LogFields.URL_FULL, withoutQuery(uri))
+            .addKeyValue(LogFields.SERVER_ADDRESS, hostAndPortOf(sa))
             .setCause(ioe)
             .log("Proxy connection failed");
       }
     };
+  }
+
+  private static String withoutQuery(URI uri) {
+    String text = uri.toString();
+    int queryStart = text.indexOf('?');
+    return queryStart == -1 ? text : text.substring(0, queryStart);
+  }
+
+  private static String hostAndPortOf(SocketAddress address) {
+    return address instanceof InetSocketAddress inet
+        ? inet.getHostString() + ":" + inet.getPort()
+        : String.valueOf(address);
   }
 }
