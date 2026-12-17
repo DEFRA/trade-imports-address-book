@@ -19,6 +19,7 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -407,13 +408,14 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldWriteEveryLogFieldsKey() throws Exception {
     List<String> keys = logFieldsKeys();
+    Set<String> flatKeys = Set.of(LogFields.ERROR_TYPE, LogFields.ERROR_MESSAGE);
 
     assertThat(keys).isNotEmpty();
     for (String key : keys) {
       String value = "value of " + key;
       JsonNode line = encode(logged(() -> LOG.atInfo().addKeyValue(key, value).log("Logged")));
       JsonNode written =
-          key.startsWith("error.") ? line.path(key) : line.at("/" + key.replace('.', '/'));
+          flatKeys.contains(key) ? line.path(key) : line.at("/" + key.replace('.', '/'));
       assertThat(written.asText()).as(key).isEqualTo(value);
     }
   }
