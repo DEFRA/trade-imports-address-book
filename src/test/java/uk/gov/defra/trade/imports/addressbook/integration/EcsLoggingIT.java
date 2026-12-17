@@ -117,13 +117,13 @@ class EcsLoggingIT extends IntegrationBase {
                     .perform(get("/health"))
                     .andExpect(status().isServiceUnavailable());
                 mockMvcWithFailingHealthCheck
-                    .perform(get("/actuator/info"))
+                    .perform(get(UNKNOWN_PATH))
                     .andExpect(status().isNotFound());
               });
 
       assertThat(console.jsonLines())
           .extracting(line -> line.path("url").path("path").asText())
-          .contains("/actuator/info");
+          .contains(UNKNOWN_PATH);
       assertThat(console.jsonLines())
           .filteredOn(line -> line.path("url").path("path").asText().equals("/health"))
           .extracting(
