@@ -339,9 +339,9 @@ fetchable by id with `deleted: true` on the wire.
 - Deleting an already-deleted address is idempotent (**204**, no state change).
 
 Why soft delete: a hard delete would make a deleted address look the same as an unknown one (both
-404), so a consumer could never tell that an address had been deleted. An id owned by another
-organisation is reported exactly like an unknown id, so a 404 never reveals that an address exists
-in another organisation.
+404), so a consumer could never tell that an address had been deleted. An address or transporter id
+owned by another organisation is reported exactly like an unknown id, so a 404 never reveals that
+the record exists in another organisation.
 
 In prod, addresses, transporters and their tombstones are retained indefinitely (~1 KB each).
 The soft-delete and expiry rules above hold for transporters exactly as they do for addresses.

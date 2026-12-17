@@ -25,11 +25,6 @@ import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 @Slf4j
 public class AddressService {
 
-  /**
-   * What a caller is told when an address is not theirs, as well as when it does not exist: a
-   * cross-organisation request and an unknown id are deliberately indistinguishable, so the address
-   * book never confirms that another organisation holds a given id.
-   */
   public static final String ADDRESS_NOT_FOUND = "Address not found";
 
   public static final String ADDRESS_ID = "addressId";
