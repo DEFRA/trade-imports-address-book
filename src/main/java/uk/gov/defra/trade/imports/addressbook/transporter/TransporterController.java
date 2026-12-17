@@ -312,7 +312,13 @@ public class TransporterController {
     Transporter transporter =
         transporterService
             .get(transporterId, organisationId)
-            .orElseThrow(() -> NotFoundException.transporterNotFound(transporterId, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.transporterNotFound(
+                        TransporterService.TRANSPORTER_ID,
+                        transporterId,
+                        organisationId,
+                        TransporterService.TRANSPORTER_NOT_FOUND));
     return transporterMapper.toResponse(transporter);
   }
 

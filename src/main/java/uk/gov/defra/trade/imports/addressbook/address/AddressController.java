@@ -312,7 +312,13 @@ public class AddressController {
     Address address =
         addressService
             .get(addressId, organisationId)
-            .orElseThrow(() -> NotFoundException.addressNotFound(addressId, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.addressNotFound(
+                        AddressService.ADDRESS_ID,
+                        addressId,
+                        organisationId,
+                        AddressService.ADDRESS_NOT_FOUND));
     return addressMapper.toResponse(address);
   }
 

@@ -25,9 +25,9 @@ import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 @Slf4j
 public class TransporterService {
 
-  public static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
+  static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
 
-  public static final String TRANSPORTER_ID = "transporterId";
+  static final String TRANSPORTER_ID = "transporterId";
 
   private final TransporterRepository repository;
   private final TransporterMapper transporterMapper;
@@ -165,7 +165,10 @@ public class TransporterService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .filter(transporter -> transporter.getStatus() != TransporterStatus.DELETED)
-            .orElseThrow(() -> NotFoundException.transporterNotFound(id, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.transporterNotFound(
+                        TRANSPORTER_ID, id, organisationId, TRANSPORTER_NOT_FOUND));
 
     transporterMapper.updateEntity(request, existing);
 
@@ -188,7 +191,10 @@ public class TransporterService {
     Transporter existing =
         repository
             .findByIdAndOrganisationId(id, organisationId)
-            .orElseThrow(() -> NotFoundException.transporterNotFound(id, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.transporterNotFound(
+                        TRANSPORTER_ID, id, organisationId, TRANSPORTER_NOT_FOUND));
 
     if (existing.getStatus() == TransporterStatus.DELETED) {
       return;

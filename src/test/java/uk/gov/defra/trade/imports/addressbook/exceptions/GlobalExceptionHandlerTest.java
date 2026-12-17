@@ -129,8 +129,7 @@ class GlobalExceptionHandlerTest {
     MDC.put(TRACE_ID, "trace-404");
 
     ResponseEntity<Problem> response =
-        exceptionHandler.handleNotFoundException(
-            NotFoundException.addressNotFound("addr-1", "org-a"));
+        exceptionHandler.handleNotFoundException(unknownAddressRefusal());
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     assertThat(response.getHeaders().getContentType())
@@ -241,8 +240,7 @@ class GlobalExceptionHandlerTest {
   @Test
   void handleNotFoundException_shouldOmitTraceIdWhenAbsentFromMdc() {
     ResponseEntity<Problem> response =
-        exceptionHandler.handleNotFoundException(
-            NotFoundException.addressNotFound("addr-1", "org-a"));
+        exceptionHandler.handleNotFoundException(unknownAddressRefusal());
 
     assertThat(response.getBody().traceId()).isNull();
   }
@@ -252,9 +250,7 @@ class GlobalExceptionHandlerTest {
     List<ILoggingEvent> events =
         CapturedLogs.loggedBy(
             GlobalExceptionHandler.class,
-            () ->
-                exceptionHandler.handleNotFoundException(
-                    NotFoundException.addressNotFound("addr-1", "org-a")));
+            () -> exceptionHandler.handleNotFoundException(unknownAddressRefusal()));
 
     CapturedLogs.assertOneLineWithFieldsAndCause(
         events,
@@ -304,9 +300,7 @@ class GlobalExceptionHandlerTest {
                     "address", "addressId", "addr-1", "org-path", "org-header", "Address not found"))
             .getBody();
     Problem unknownAddress =
-        exceptionHandler
-            .handleNotFoundException(NotFoundException.addressNotFound("addr-1", "org-a"))
-            .getBody();
+        exceptionHandler.handleNotFoundException(unknownAddressRefusal()).getBody();
 
     assertThat(mismatch).isEqualTo(unknownAddress);
     assertThat(mismatch.detail()).isEqualTo("Address not found");
@@ -401,5 +395,9 @@ class GlobalExceptionHandlerTest {
     BindingResult bindingResult = mock(BindingResult.class);
     when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldErrors));
     return new MethodArgumentNotValidException(validationTargetParameter(), bindingResult);
+  }
+
+  private static NotFoundException unknownAddressRefusal() {
+    return NotFoundException.addressNotFound("addressId", "addr-1", "org-a", "Address not found");
   }
 }

@@ -2,10 +2,8 @@ package uk.gov.defra.trade.imports.addressbook.exceptions;
 
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.lang.Nullable;
-import uk.gov.defra.trade.imports.addressbook.address.AddressService;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
-import uk.gov.defra.trade.imports.addressbook.transporter.TransporterService;
 
 /**
  * A record the caller may not see: an unknown id, another organisation's id, or a path {@code
@@ -41,17 +39,20 @@ public class NotFoundException extends RuntimeException {
   /**
    * An address id with no address the caller's organisation may use.
    *
+   * @param addressIdName the name the address id is logged under
    * @param addressId the requested address id
    * @param organisationId the caller's organisation id
+   * @param detail the text shown to the caller
    * @return an exception whose message names both ids, with resource type {@code address} and the
-   *     address id named {@code addressId}
+   *     address id logged under {@code addressIdName}
    */
-  public static NotFoundException addressNotFound(String addressId, String organisationId) {
+  public static NotFoundException addressNotFound(
+      String addressIdName, String addressId, String organisationId, String detail) {
     return new NotFoundException(
-        AddressService.ADDRESS_NOT_FOUND,
+        detail,
         "Address " + addressId + " not found in organisation " + organisationId,
         "address",
-        AddressService.ADDRESS_ID,
+        addressIdName,
         addressId,
         null,
         null);
@@ -60,17 +61,20 @@ public class NotFoundException extends RuntimeException {
   /**
    * A transporter id with no transporter the caller's organisation may use.
    *
+   * @param transporterIdName the name the transporter id is logged under
    * @param transporterId the requested transporter id
    * @param organisationId the caller's organisation id
+   * @param detail the text shown to the caller
    * @return an exception whose message names both ids, with resource type {@code transporter} and
-   *     the transporter id named {@code transporterId}
+   *     the transporter id logged under {@code transporterIdName}
    */
-  public static NotFoundException transporterNotFound(String transporterId, String organisationId) {
+  public static NotFoundException transporterNotFound(
+      String transporterIdName, String transporterId, String organisationId, String detail) {
     return new NotFoundException(
-        TransporterService.TRANSPORTER_NOT_FOUND,
+        detail,
         "Transporter " + transporterId + " not found in organisation " + organisationId,
         "transporter",
-        TransporterService.TRANSPORTER_ID,
+        transporterIdName,
         transporterId,
         null,
         null);

@@ -25,9 +25,9 @@ import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 @Slf4j
 public class AddressService {
 
-  public static final String ADDRESS_NOT_FOUND = "Address not found";
+  static final String ADDRESS_NOT_FOUND = "Address not found";
 
-  public static final String ADDRESS_ID = "addressId";
+  static final String ADDRESS_ID = "addressId";
 
   private final AddressRepository repository;
   private final AddressMapper addressMapper;
@@ -159,7 +159,10 @@ public class AddressService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .filter(address -> address.getStatus() != AddressStatus.DELETED)
-            .orElseThrow(() -> NotFoundException.addressNotFound(id, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.addressNotFound(
+                        ADDRESS_ID, id, organisationId, ADDRESS_NOT_FOUND));
 
     addressMapper.updateEntity(request, existing);
 
@@ -183,7 +186,10 @@ public class AddressService {
     Address existing =
         repository
             .findByIdAndOrganisationId(id, organisationId)
-            .orElseThrow(() -> NotFoundException.addressNotFound(id, organisationId));
+            .orElseThrow(
+                () ->
+                    NotFoundException.addressNotFound(
+                        ADDRESS_ID, id, organisationId, ADDRESS_NOT_FOUND));
 
     if (existing.getStatus() == AddressStatus.DELETED) {
       LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, id))

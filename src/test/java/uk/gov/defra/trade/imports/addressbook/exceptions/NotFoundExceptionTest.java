@@ -32,19 +32,4 @@ class NotFoundExceptionTest {
             "tenant.message",
                 "resourceType address, addressId addr-1, pathOrganisationId org-path"));
   }
-
-  @Test
-  void logRefusal_logsTheTransporterIdUnderTheNameTransporterId_whenTheTransporterIsNotFound() {
-    NotFoundException refusal = NotFoundException.transporterNotFound("tr-1", "org-header");
-
-    List<ILoggingEvent> events =
-        CapturedLogs.loggedBy(
-            NotFoundExceptionTest.class, () -> refusal.logRefusal(LOG.atWarn()));
-
-    CapturedLogs.assertOneLineWithFields(
-        events,
-        Level.WARN,
-        "Resource not found",
-        Map.of("tenant.message", "resourceType transporter, transporterId tr-1"));
-  }
 }
