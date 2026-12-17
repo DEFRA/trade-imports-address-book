@@ -101,7 +101,7 @@ public final class CapturedLogs {
     return event;
   }
 
-  public record LoggedLine(String message, String reference, String tenantMessage) {}
+  public record LoggedLine(String message, String tenantMessage) {}
 
   public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
     return events.stream().map(CapturedLogs::loggedLine).toList();
@@ -119,7 +119,6 @@ public final class CapturedLogs {
     Map<String, Object> keyValues = keyValues(event);
     return new LoggedLine(
         event.getFormattedMessage(),
-        textOf(keyValues.get("event.reference")),
         textOf(keyValues.get("tenant.message")));
   }
 

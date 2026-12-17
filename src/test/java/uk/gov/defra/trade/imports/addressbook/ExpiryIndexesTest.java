@@ -122,11 +122,9 @@ class ExpiryIndexesTest {
         .containsExactly(
             new LoggedLine(
                 "Expiry TTL index is in place",
-                null,
                 "index address_expire_at_ttl, documentType Address"),
             new LoggedLine(
                 "Expiry TTL index is in place",
-                null,
                 "index transporter_expire_at_ttl, documentType Transporter"));
   }
 

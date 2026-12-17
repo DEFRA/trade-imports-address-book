@@ -59,7 +59,7 @@ class TrustStoreConfigurationTest {
         loggedBy(TrustStoreConfiguration.class, Level.DEBUG, config::customSslContext);
 
     assertThat(loggedLinesOf(lines)).containsSubsequence(
-        new LoggedLine("Added certificate to custom trust store", null, "certificateAlias TRUSTSTORE_CDP_ROOT_CA"),
-        new LoggedLine("Custom SSL context initialized", null, "customCertificates 1"));
+        new LoggedLine("Added certificate to custom trust store", "certificateAlias TRUSTSTORE_CDP_ROOT_CA"),
+        new LoggedLine("Custom SSL context initialized", "customCertificates 1"));
   }
 }

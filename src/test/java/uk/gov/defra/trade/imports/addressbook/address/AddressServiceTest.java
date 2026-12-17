@@ -114,7 +114,7 @@ class AddressServiceTest {
 
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
-            new CapturedLogs.LoggedLine("Created address", null, "addressId " + STORED_ADDRESS_ID));
+            new CapturedLogs.LoggedLine("Created address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -329,7 +329,7 @@ class AddressServiceTest {
 
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
-            new CapturedLogs.LoggedLine("Updated address", null, "addressId " + STORED_ADDRESS_ID));
+            new CapturedLogs.LoggedLine("Updated address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -344,7 +344,7 @@ class AddressServiceTest {
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new CapturedLogs.LoggedLine(
-                "Soft-deleted address", null, "addressId " + STORED_ADDRESS_ID));
+                "Soft-deleted address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -359,7 +359,6 @@ class AddressServiceTest {
         .containsExactly(
             new CapturedLogs.LoggedLine(
                 "Address already deleted, left unchanged",
-                null,
                 "addressId " + STORED_ADDRESS_ID));
   }
 

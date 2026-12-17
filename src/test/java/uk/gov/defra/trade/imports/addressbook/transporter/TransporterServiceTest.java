@@ -133,7 +133,7 @@ class TransporterServiceTest {
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new CapturedLogs.LoggedLine(
-                "Created transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
+                "Created transporter", "transporterId " + STORED_TRANSPORTER_ID));
   }
 
   @Test
@@ -149,7 +149,7 @@ class TransporterServiceTest {
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new CapturedLogs.LoggedLine(
-                "Updated transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
+                "Updated transporter", "transporterId " + STORED_TRANSPORTER_ID));
   }
 
   @Test
@@ -163,7 +163,7 @@ class TransporterServiceTest {
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new CapturedLogs.LoggedLine(
-                "Soft-deleted transporter", null, "transporterId " + STORED_TRANSPORTER_ID));
+                "Soft-deleted transporter", "transporterId " + STORED_TRANSPORTER_ID));
   }
 
   @Test
