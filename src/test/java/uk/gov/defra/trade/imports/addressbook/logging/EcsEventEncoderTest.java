@@ -2,7 +2,9 @@ package uk.gov.defra.trade.imports.addressbook.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_REQUEST_METHOD;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.HTTP_RESPONSE_STATUS_CODE;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TENANT_ID;
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TENANT_MESSAGE;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
@@ -115,9 +117,9 @@ class EcsEventEncoderTest {
         logged(
             () ->
                 LOG.atInfo()
-                    .addKeyValue("http.response.status_code", 200)
+                    .addKeyValue(HTTP_RESPONSE_STATUS_CODE, 200)
                     .addKeyValue("user.id", "user-1")
-                    .addKeyValue("tenant.message", "version 3")
+                    .addKeyValue(TENANT_MESSAGE, "version 3")
                     .log("Response sent"));
 
     JsonNode line = encode(event);
