@@ -211,7 +211,7 @@ class IdentityHeaderFilterTest {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.id", "org-b",
-            "tenant.message", "resource organisation, pathOrganisationId org-a"));
+            "tenant.message", "resourceType organisation, pathOrganisationId org-a"));
     assertThat(parseBody(response)).containsEntry("detail", "Resource not found");
   }
 

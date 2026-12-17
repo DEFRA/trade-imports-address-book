@@ -30,6 +30,6 @@ class NotFoundExceptionTest {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.message",
-                "resource address, resourceId addr-1, pathOrganisationId org-path"));
+                "resourceType address, resourceId addr-1, pathOrganisationId org-path"));
   }
 }

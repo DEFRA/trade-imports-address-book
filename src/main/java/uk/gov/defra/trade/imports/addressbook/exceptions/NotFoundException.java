@@ -13,7 +13,7 @@ import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 public class NotFoundException extends RuntimeException {
 
   private final String detail;
-  private final String resource;
+  private final String resourceType;
   private final String resourceId;
   private final String pathOrganisationId;
   private final String reason;
@@ -21,13 +21,13 @@ public class NotFoundException extends RuntimeException {
   private NotFoundException(
       String detail,
       String message,
-      String resource,
+      String resourceType,
       @Nullable String resourceId,
       @Nullable String pathOrganisationId,
       @Nullable String reason) {
     super(message);
     this.detail = detail;
-    this.resource = resource;
+    this.resourceType = resourceType;
     this.resourceId = resourceId;
     this.pathOrganisationId = pathOrganisationId;
     this.reason = reason;
@@ -38,7 +38,7 @@ public class NotFoundException extends RuntimeException {
    *
    * @param addressId the requested address id
    * @param organisationId the caller's organisation id
-   * @return an exception whose message names both ids, with resource kind {@code address} and the
+   * @return an exception whose message names both ids, with resource type {@code address} and the
    *     address id as its resource id
    */
   public static NotFoundException addressNotFound(String addressId, String organisationId) {
@@ -56,7 +56,7 @@ public class NotFoundException extends RuntimeException {
    *
    * @param transporterId the requested transporter id
    * @param organisationId the caller's organisation id
-   * @return an exception whose message names both ids, with resource kind {@code transporter} and
+   * @return an exception whose message names both ids, with resource type {@code transporter} and
    *     the transporter id as its resource id
    */
   public static NotFoundException transporterNotFound(String transporterId, String organisationId) {
@@ -72,17 +72,17 @@ public class NotFoundException extends RuntimeException {
   /**
    * A path {@code orgId} that disagrees with the caller's organisation id.
    *
-   * @param resource the kind of resource asked for
+   * @param resourceType the type of resource asked for
    * @param resourceId the id of the resource asked for, or null when the request scopes the
    *     organisation itself
    * @param orgId the organisation id from the path
    * @param organisationId the caller's organisation id, from the identity header
    * @param detail the text shown to the caller
    * @return the exception, its message naming both organisation ids and carrying the resource id,
-   *     the resource kind and the path organisation id
+   *     the resource type and the path organisation id
    */
   public static NotFoundException organisationMismatch(
-      String resource,
+      String resourceType,
       @Nullable String resourceId,
       String orgId,
       String organisationId,
@@ -93,7 +93,7 @@ public class NotFoundException extends RuntimeException {
             + orgId
             + " is not the caller's organisation "
             + organisationId,
-        resource,
+        resourceType,
         resourceId,
         orgId,
         "organisation-mismatch");
@@ -109,12 +109,12 @@ public class NotFoundException extends RuntimeException {
   }
 
   /**
-   * The kind of resource asked for.
+   * The type of resource asked for.
    *
-   * @return the kind of resource asked for
+   * @return the type of resource asked for
    */
-  public String resource() {
-    return resource;
+  public String resourceType() {
+    return resourceType;
   }
 
   /**
@@ -149,8 +149,8 @@ public class NotFoundException extends RuntimeException {
     LogFields.withTenantMessage(
             reasoned,
             NamedValuesText.of(
-                "resource",
-                resource,
+                "resourceType",
+                resourceType,
                 "resourceId",
                 resourceId,
                 "pathOrganisationId",

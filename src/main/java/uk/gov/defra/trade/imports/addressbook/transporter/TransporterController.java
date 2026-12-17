@@ -51,7 +51,7 @@ import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 @RequiredArgsConstructor
 public class TransporterController {
 
-  private static final String RESOURCE = "transporter";
+  private static final String RESOURCE_TYPE = "transporter";
 
   private final TransporterService transporterService;
   private final TransporterMapper transporterMapper;
@@ -164,7 +164,7 @@ public class TransporterController {
           @RequestParam(name = "searchType", required = false)
           List<TransporterType> searchTypes) {
     OrganisationScope.authorise(
-        RESOURCE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
+        RESOURCE_TYPE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(),
             NamedValuesText.of(
@@ -238,7 +238,7 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
-        RESOURCE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
+        RESOURCE_TYPE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
     log.info("Creating transporter");
     Transporter created = transporterService.create(request, organisationId);
     URI location =
@@ -290,7 +290,7 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
-        RESOURCE,
+        RESOURCE_TYPE,
         transporterId,
         orgId,
         organisationId,
@@ -364,7 +364,7 @@ public class TransporterController {
       @PathVariable("transporter-id") String transporterId,
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
-        RESOURCE,
+        RESOURCE_TYPE,
         transporterId,
         orgId,
         organisationId,
@@ -418,7 +418,7 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
-        RESOURCE,
+        RESOURCE_TYPE,
         transporterId,
         orgId,
         organisationId,

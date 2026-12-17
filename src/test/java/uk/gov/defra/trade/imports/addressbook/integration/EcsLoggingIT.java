@@ -96,7 +96,7 @@ class EcsLoggingIT extends IntegrationBase {
     assertThat(logJson.path("log.level").asText()).isEqualTo("WARN");
     assertThat(logJson.path("tenant").path("id").asText()).isEqualTo(ORGANISATION_ID);
     assertThat(logJson.path("tenant").path("message").asText())
-        .isEqualTo("resource address, resourceId " + UNKNOWN_ADDRESS_ID);
+        .isEqualTo("resourceType address, resourceId " + UNKNOWN_ADDRESS_ID);
   }
 
   @Nested

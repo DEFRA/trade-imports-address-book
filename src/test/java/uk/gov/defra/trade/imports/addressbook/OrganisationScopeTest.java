@@ -28,7 +28,7 @@ class OrganisationScopeTest {
             refusal -> {
               assertThat(refusal.detail()).isEqualTo(NOT_FOUND_MESSAGE);
               assertThat(refusal.resourceId()).isEqualTo("abc");
-              assertThat(refusal.resource()).isEqualTo("address");
+              assertThat(refusal.resourceType()).isEqualTo("address");
               assertThat(refusal.pathOrganisationId()).isEqualTo("org-1");
               assertThat(refusal.getMessage())
                   .contains("org-1")

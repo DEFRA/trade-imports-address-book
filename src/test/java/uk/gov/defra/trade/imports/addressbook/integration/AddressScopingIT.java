@@ -78,7 +78,7 @@ class AddressScopingIT extends IntegrationBase {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.id", ORG_B,
-            "tenant.message", "resource organisation, pathOrganisationId " + ORG_A));
+            "tenant.message", "resourceType organisation, pathOrganisationId " + ORG_A));
   }
 
   @Test
@@ -96,7 +96,7 @@ class AddressScopingIT extends IntegrationBase {
             events,
             Level.WARN,
             "Resource not found",
-            Map.of("tenant.message", "resource address, resourceId " + id),
+            Map.of("tenant.message", "resourceType address, resourceId " + id),
             NotFoundException.class,
             "Address " + id + " not found in organisation " + ORG_B);
     assertThat(line.getMDCPropertyMap()).containsEntry("tenant.id", ORG_B);

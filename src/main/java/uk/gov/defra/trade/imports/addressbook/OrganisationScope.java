@@ -9,7 +9,7 @@ public final class OrganisationScope {
   private OrganisationScope() {}
 
   /**
-   * @param resource the kind of resource being scoped, carried in the refusal's context
+   * @param resourceType the type of resource being scoped, carried in the refusal's context
    * @param resourceId the resource's own id, or null when the request scopes the organisation
    *     itself rather than one record (a list or a create)
    * @param pathOrganisationId the organisation scope from the request path
@@ -19,14 +19,14 @@ public final class OrganisationScope {
    *     callerOrganisationId}
    */
   public static void authorise(
-      String resource,
+      String resourceType,
       @Nullable String resourceId,
       String pathOrganisationId,
       String callerOrganisationId,
       String notFoundMessage) {
     if (!callerOrganisationId.equals(pathOrganisationId)) {
       throw NotFoundException.organisationMismatch(
-          resource, resourceId, pathOrganisationId, callerOrganisationId, notFoundMessage);
+          resourceType, resourceId, pathOrganisationId, callerOrganisationId, notFoundMessage);
     }
   }
 }

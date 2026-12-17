@@ -260,7 +260,7 @@ class GlobalExceptionHandlerTest {
         events,
         Level.WARN,
         "Resource not found",
-        Map.of("tenant.message", "resource address, resourceId addr-1"),
+        Map.of("tenant.message", "resourceType address, resourceId addr-1"),
         NotFoundException.class,
         "Address addr-1 not found in organisation org-a");
   }
@@ -282,7 +282,7 @@ class GlobalExceptionHandlerTest {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.message",
-                "resource address, resourceId addr-1, pathOrganisationId org-path"),
+                "resourceType address, resourceId addr-1, pathOrganisationId org-path"),
         NotFoundException.class,
         "Organisation mismatch: path orgId org-path is not the caller's organisation"
             + " org-header");
