@@ -55,13 +55,7 @@ class TransporterServiceTest {
 
   @Test
   void create_setsTheGivenOrganisationIdAndActiveStatus() {
-    when(repository.save(any(Transporter.class)))
-        .thenAnswer(
-            invocation -> {
-              Transporter saved = invocation.getArgument(0);
-              saved.setId(STORED_TRANSPORTER_ID);
-              return saved;
-            });
+    givenSaveAssignsTheStoredId();
 
     Transporter created = service.create(validCommercialRequest().build(), ORG);
 
@@ -72,12 +66,11 @@ class TransporterServiceTest {
 
   @Test
   void create_neverSetsServerFieldsFromTheRequest() {
-    ArgumentCaptor<Transporter> captor = ArgumentCaptor.forClass(Transporter.class);
-    when(repository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    ArgumentCaptor<Transporter> saved = givenSaveReturnsWhatItIsGiven();
 
     service.create(validCommercialRequest().build(), ORG);
 
-    Transporter persisted = captor.getValue();
+    Transporter persisted = saved.getValue();
     assertThat(persisted.getId()).isNull();
     assertThat(persisted.getCreatedAt()).isNull();
     assertThat(persisted.getModifiedAt()).isNull();
@@ -85,9 +78,7 @@ class TransporterServiceTest {
 
   @Test
   void get_returnsTheTransporterForTheOwningOrganisation() {
-    Transporter stored = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(stored));
+    Transporter stored = givenAStoredActiveTransporter();
 
     assertThat(service.get(STORED_TRANSPORTER_ID, ORG)).contains(stored);
   }
@@ -123,26 +114,17 @@ class TransporterServiceTest {
 
   @Test
   void delete_flipsAnActiveTransporterToADeletedTombstone() {
-    Transporter existing = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(existing));
-    ArgumentCaptor<Transporter> captor = ArgumentCaptor.forClass(Transporter.class);
-    when(repository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    givenAStoredActiveTransporter();
+    ArgumentCaptor<Transporter> saved = givenSaveReturnsWhatItIsGiven();
 
     service.delete(STORED_TRANSPORTER_ID, ORG);
 
-    assertThat(captor.getValue().getStatus()).isEqualTo(TransporterStatus.DELETED);
+    assertThat(saved.getValue().getStatus()).isEqualTo(TransporterStatus.DELETED);
   }
 
   @Test
   void create_logsTheNewTransporterId() {
-    when(repository.save(any(Transporter.class)))
-        .thenAnswer(
-            invocation -> {
-              Transporter saved = invocation.getArgument(0);
-              saved.setId(STORED_TRANSPORTER_ID);
-              return saved;
-            });
+    givenSaveAssignsTheStoredId();
     TransporterRequest request = validCommercialRequest().build();
 
     List<ILoggingEvent> events =
@@ -156,10 +138,8 @@ class TransporterServiceTest {
 
   @Test
   void update_logsTheTransporterId() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(storedTransporter(ORG, TransporterStatus.ACTIVE).build()));
-    when(repository.save(any(Transporter.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
+    givenAStoredActiveTransporter();
+    givenSaveReturnsWhatItIsGiven();
     TransporterRequest request = validCommercialRequest().build();
 
     List<ILoggingEvent> events =
@@ -174,10 +154,8 @@ class TransporterServiceTest {
 
   @Test
   void delete_ofAnActiveTransporterLogsTheTransporterId() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(storedTransporter(ORG, TransporterStatus.ACTIVE).build()));
-    when(repository.save(any(Transporter.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
+    givenAStoredActiveTransporter();
+    givenSaveReturnsWhatItIsGiven();
 
     List<ILoggingEvent> events =
         loggedBy(TransporterService.class, () -> service.delete(STORED_TRANSPORTER_ID, ORG));
@@ -232,6 +210,29 @@ class TransporterServiceTest {
     assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);
     assertThat(pageableCaptor.getValue().getSort())
         .isEqualTo(Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
+  }
+
+  private void givenSaveAssignsTheStoredId() {
+    when(repository.save(any(Transporter.class)))
+        .thenAnswer(
+            invocation -> {
+              Transporter saved = invocation.getArgument(0);
+              saved.setId(STORED_TRANSPORTER_ID);
+              return saved;
+            });
+  }
+
+  private ArgumentCaptor<Transporter> givenSaveReturnsWhatItIsGiven() {
+    ArgumentCaptor<Transporter> saved = ArgumentCaptor.forClass(Transporter.class);
+    when(repository.save(saved.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    return saved;
+  }
+
+  private Transporter givenAStoredActiveTransporter() {
+    Transporter stored = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(stored));
+    return stored;
   }
 
   private TransporterListCriteria criteriaPassedFor(RequestedTransporterListFilters filters) {
