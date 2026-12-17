@@ -87,7 +87,7 @@ public class TrustStoreConfiguration {
     String certificateAlias = "TRUSTSTORE_CDP_ROOT_CA";
     customKeyStore.setCertificateEntry(certificateAlias, cert);
 
-    LogFields.withTenantMessage(log.atDebug(), NamedValuesText.of("alias", certificateAlias))
+    LogFields.withTenantMessage(log.atDebug(), NamedValuesText.of("certificateAlias", certificateAlias))
         .log("Added certificate to custom trust store");
 
     TrustManagerFactory customTmf =
