@@ -30,7 +30,7 @@ public class TransporterService {
    * cross-organisation request and an unknown id are deliberately indistinguishable, so the address
    * book never confirms that another organisation holds a given id.
    */
-  static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
+  public static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
 
   public static final String TRANSPORTER_ID = "transporterId";
 

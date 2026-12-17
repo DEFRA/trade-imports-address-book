@@ -30,7 +30,7 @@ public class AddressService {
    * cross-organisation request and an unknown id are deliberately indistinguishable, so the address
    * book never confirms that another organisation holds a given id.
    */
-  static final String ADDRESS_NOT_FOUND = "Address not found";
+  public static final String ADDRESS_NOT_FOUND = "Address not found";
 
   public static final String ADDRESS_ID = "addressId";
 

@@ -48,7 +48,7 @@ public class NotFoundException extends RuntimeException {
    */
   public static NotFoundException addressNotFound(String addressId, String organisationId) {
     return new NotFoundException(
-        "Address not found",
+        AddressService.ADDRESS_NOT_FOUND,
         "Address " + addressId + " not found in organisation " + organisationId,
         "address",
         AddressService.ADDRESS_ID,
@@ -67,7 +67,7 @@ public class NotFoundException extends RuntimeException {
    */
   public static NotFoundException transporterNotFound(String transporterId, String organisationId) {
     return new NotFoundException(
-        "Transporter not found",
+        TransporterService.TRANSPORTER_NOT_FOUND,
         "Transporter " + transporterId + " not found in organisation " + organisationId,
         "transporter",
         TransporterService.TRANSPORTER_ID,
