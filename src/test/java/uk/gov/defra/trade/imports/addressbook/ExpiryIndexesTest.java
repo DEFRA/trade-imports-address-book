@@ -60,16 +60,11 @@ class ExpiryIndexesTest {
 
   @Test
   void applicationReady_createsTheTtlIndexesOnBothDocumentsWhenExpiryIsEnabled() {
-    // Given
-    MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-    IndexOperations addressIndexOps = mock(IndexOperations.class);
-    IndexOperations transporterIndexOps = mock(IndexOperations.class);
-    when(mongoTemplate.indexOps(Address.class)).thenReturn(addressIndexOps);
-    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(transporterIndexOps);
+    StubbedMongo mongo = stubbedMongo();
 
     new ApplicationContextRunner()
         .withUserConfiguration(TtlProperties.class, ExpiryIndexes.class)
-        .withBean(MongoTemplate.class, () -> mongoTemplate)
+        .withBean(MongoTemplate.class, mongo::template)
         .withPropertyValues(
             "address-book.ttl.expiry.enabled=true", "address-book.ttl.environment=dev")
         .run(
@@ -77,21 +72,19 @@ class ExpiryIndexesTest {
               ConfigurableApplicationContext source =
                   context.getSourceApplicationContext(ConfigurableApplicationContext.class);
 
-              // When
               source.publishEvent(
                   new ApplicationReadyEvent(
                       new SpringApplication(), new String[0], source, Duration.ZERO));
 
-              // Then
               ArgumentCaptor<IndexDefinition> addressCaptor =
                   ArgumentCaptor.forClass(IndexDefinition.class);
-              verify(addressIndexOps).createIndex(addressCaptor.capture());
+              verify(mongo.addressIndexOps()).createIndex(addressCaptor.capture());
               assertThat(addressCaptor.getValue().getIndexOptions().getString("name"))
                   .isEqualTo("address_expire_at_ttl");
 
               ArgumentCaptor<IndexDefinition> transporterCaptor =
                   ArgumentCaptor.forClass(IndexDefinition.class);
-              verify(transporterIndexOps).createIndex(transporterCaptor.capture());
+              verify(mongo.transporterIndexOps()).createIndex(transporterCaptor.capture());
               assertThat(transporterCaptor.getValue().getIndexOptions().getString("name"))
                   .isEqualTo("transporter_expire_at_ttl");
             });
@@ -99,27 +92,19 @@ class ExpiryIndexesTest {
 
   @Test
   void createIndexes_outsideProdCreatesTtlIndexesOnBothDocumentsThatExpireAtExpireAt() {
-    // Given
-    MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-    IndexOperations addressIndexOps = mock(IndexOperations.class);
-    IndexOperations transporterIndexOps = mock(IndexOperations.class);
-    when(mongoTemplate.indexOps(Address.class)).thenReturn(addressIndexOps);
-    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(transporterIndexOps);
-    ExpiryIndexes expiryIndexes = new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "dev"));
+    StubbedMongo mongo = stubbedMongo();
 
-    // When
-    expiryIndexes.createIndexes();
+    expiryIndexesOutsideProd(mongo.template()).createIndexes();
 
-    // Then
     ArgumentCaptor<IndexDefinition> addressCaptor = ArgumentCaptor.forClass(IndexDefinition.class);
-    verify(addressIndexOps).createIndex(addressCaptor.capture());
+    verify(mongo.addressIndexOps()).createIndex(addressCaptor.capture());
     assertThat(addressCaptor.getValue().getIndexKeys()).isEqualTo(new Document("expireAt", 1));
     assertThat(addressCaptor.getValue().getIndexOptions())
         .isEqualTo(new Document("name", "address_expire_at_ttl").append("expireAfterSeconds", 0L));
 
     ArgumentCaptor<IndexDefinition> transporterCaptor =
         ArgumentCaptor.forClass(IndexDefinition.class);
-    verify(transporterIndexOps).createIndex(transporterCaptor.capture());
+    verify(mongo.transporterIndexOps()).createIndex(transporterCaptor.capture());
     assertThat(transporterCaptor.getValue().getIndexKeys()).isEqualTo(new Document("expireAt", 1));
     assertThat(transporterCaptor.getValue().getIndexOptions())
         .isEqualTo(
@@ -128,18 +113,11 @@ class ExpiryIndexesTest {
 
   @Test
   void createIndexes_outsideProdLogsEachTtlIndexAndItsDocumentType() {
-    // Given
-    MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-    IndexOperations indexOperations = mock(IndexOperations.class);
-    when(mongoTemplate.indexOps(Address.class)).thenReturn(indexOperations);
-    when(mongoTemplate.indexOps(Transporter.class)).thenReturn(indexOperations);
-    ExpiryIndexes expiryIndexes = new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "dev"));
+    ExpiryIndexes expiryIndexes = expiryIndexesOutsideProd(stubbedMongo().template());
 
-    // When
     List<ILoggingEvent> events =
         CapturedLogs.loggedBy(ExpiryIndexes.class, expiryIndexes::createIndexes);
 
-    // Then
     assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
             new LoggedLine(
@@ -154,15 +132,30 @@ class ExpiryIndexesTest {
 
   @Test
   void createIndexes_inProdCreatesNothingEvenWhenExpiryIsEnabled() {
-    // Given
     MongoTemplate mongoTemplate = mock(MongoTemplate.class);
     ExpiryIndexes expiryIndexes =
         new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "prod"));
 
-    // When
     expiryIndexes.createIndexes();
 
-    // Then
     verifyNoInteractions(mongoTemplate);
   }
+
+  private static StubbedMongo stubbedMongo() {
+    MongoTemplate template = mock(MongoTemplate.class);
+    IndexOperations addressIndexOps = mock(IndexOperations.class);
+    IndexOperations transporterIndexOps = mock(IndexOperations.class);
+    when(template.indexOps(Address.class)).thenReturn(addressIndexOps);
+    when(template.indexOps(Transporter.class)).thenReturn(transporterIndexOps);
+    return new StubbedMongo(template, addressIndexOps, transporterIndexOps);
+  }
+
+  private static ExpiryIndexes expiryIndexesOutsideProd(MongoTemplate mongoTemplate) {
+    return new ExpiryIndexes(mongoTemplate, new AddressTtlConfig(7, "dev"));
+  }
+
+  private record StubbedMongo(
+      MongoTemplate template,
+      IndexOperations addressIndexOps,
+      IndexOperations transporterIndexOps) {}
 }
