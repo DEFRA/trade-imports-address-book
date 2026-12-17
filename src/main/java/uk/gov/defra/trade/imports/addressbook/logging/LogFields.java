@@ -3,12 +3,11 @@ package uk.gov.defra.trade.imports.addressbook.logging;
 import org.slf4j.spi.LoggingEventBuilder;
 
 /**
- * The keys of the key-value pairs a log line carries its context in, and helpers that add a
- * value to a line unless it is null.
+ * The keys of the key-value pairs a log line carries its context in, and a helper that adds a
+ * tenant message to a line unless it is null.
  */
 public final class LogFields {
 
-  public static final String EVENT_REFERENCE = "event.reference";
   public static final String EVENT_REASON = "event.reason";
   public static final String TENANT_ID = "tenant.id";
   public static final String TENANT_MESSAGE = "tenant.message";
@@ -26,11 +25,6 @@ public final class LogFields {
   public static final String ERROR_MESSAGE = "error.message";
 
   private LogFields() {}
-
-  /** Adds the reference to the line as its event reference, unless the reference is null. */
-  public static LoggingEventBuilder withReference(LoggingEventBuilder line, String reference) {
-    return reference == null ? line : line.addKeyValue(EVENT_REFERENCE, reference);
-  }
 
   /** Adds the text to the line as its tenant message, unless the text is null. */
   public static LoggingEventBuilder withTenantMessage(

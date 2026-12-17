@@ -17,17 +17,6 @@ class LogFieldsTest {
   private static final Logger LOG = LoggerFactory.getLogger(LogFieldsTest.class);
 
   @Test
-  void withReference_shouldAddNoKey_whenTheReferenceNumberIsNull() {
-    assertThat(keyValuesOfALine(line -> LogFields.withReference(line, null))).isEmpty();
-  }
-
-  @Test
-  void withReference_shouldAddTheReferenceNumberAsEventReference() {
-    assertThat(keyValuesOfALine(line -> LogFields.withReference(line, "GBN-AG-26-ABC123")))
-        .containsExactly(entry("event.reference", "GBN-AG-26-ABC123"));
-  }
-
-  @Test
   void withTenantMessage_shouldAddNoKey_whenTheTextIsNull() {
     assertThat(keyValuesOfALine(line -> LogFields.withTenantMessage(line, null))).isEmpty();
   }
