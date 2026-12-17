@@ -120,35 +120,6 @@ public class NotFoundException extends RuntimeException {
   }
 
   /**
-   * The type of resource asked for.
-   *
-   * @return the type of resource asked for
-   */
-  public String resourceType() {
-    return resourceType;
-  }
-
-  /**
-   * The id of the resource asked for.
-   *
-   * @return the address, transporter or resource id, or null when there is none
-   */
-  @Nullable
-  public String resourceId() {
-    return resourceId;
-  }
-
-  /**
-   * The organisation id the path named.
-   *
-   * @return the path organisation id, or null unless it disagreed with the caller's
-   */
-  @Nullable
-  public String pathOrganisationId() {
-    return pathOrganisationId;
-  }
-
-  /**
    * Logs the refusal as "Resource not found" on the given line, with the reason when the refusal
    * has one and the resource and organisation it names.
    *
