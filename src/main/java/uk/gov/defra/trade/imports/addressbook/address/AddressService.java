@@ -32,7 +32,7 @@ public class AddressService {
    */
   static final String ADDRESS_NOT_FOUND = "Address not found";
 
-  static final String ADDRESS_ID = "addressId";
+  public static final String ADDRESS_ID = "addressId";
 
   private final AddressRepository repository;
   private final AddressMapper addressMapper;

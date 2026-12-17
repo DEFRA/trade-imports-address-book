@@ -260,7 +260,7 @@ class GlobalExceptionHandlerTest {
         events,
         Level.WARN,
         "Resource not found",
-        Map.of("tenant.message", "resourceType address, resourceId addr-1"),
+        Map.of("tenant.message", "resourceType address, addressId addr-1"),
         NotFoundException.class,
         "Address addr-1 not found in organisation org-a");
   }
@@ -273,7 +273,12 @@ class GlobalExceptionHandlerTest {
             () ->
                 exceptionHandler.handleNotFoundException(
                     NotFoundException.organisationMismatch(
-                        "address", "addr-1", "org-path", "org-header", "Address not found")));
+                        "address",
+                        "addressId",
+                        "addr-1",
+                        "org-path",
+                        "org-header",
+                        "Address not found")));
 
     CapturedLogs.assertOneLineWithFieldsAndCause(
         events,
@@ -282,7 +287,7 @@ class GlobalExceptionHandlerTest {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.message",
-                "resourceType address, resourceId addr-1, pathOrganisationId org-path"),
+                "resourceType address, addressId addr-1, pathOrganisationId org-path"),
         NotFoundException.class,
         "Organisation mismatch: path orgId org-path is not the caller's organisation"
             + " org-header");
@@ -296,7 +301,7 @@ class GlobalExceptionHandlerTest {
         exceptionHandler
             .handleNotFoundException(
                 NotFoundException.organisationMismatch(
-                        "address", "addr-1", "org-path", "org-header", "Address not found"))
+                    "address", "addressId", "addr-1", "org-path", "org-header", "Address not found"))
             .getBody();
     Problem unknownAddress =
         exceptionHandler

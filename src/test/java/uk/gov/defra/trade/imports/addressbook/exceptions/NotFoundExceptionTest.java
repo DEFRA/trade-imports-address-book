@@ -17,7 +17,7 @@ class NotFoundExceptionTest {
   void logRefusal_logsTheReasonAndTheResourceAtWarn_whenTheOrganisationMismatches() {
     NotFoundException refusal =
         NotFoundException.organisationMismatch(
-            "address", "addr-1", "org-path", "org-header", "Address not found");
+            "address", "addressId", "addr-1", "org-path", "org-header", "Address not found");
 
     List<ILoggingEvent> events =
         CapturedLogs.loggedBy(
@@ -30,6 +30,21 @@ class NotFoundExceptionTest {
         Map.of(
             "event.reason", "organisation-mismatch",
             "tenant.message",
-                "resourceType address, resourceId addr-1, pathOrganisationId org-path"));
+                "resourceType address, addressId addr-1, pathOrganisationId org-path"));
+  }
+
+  @Test
+  void logRefusal_logsTheTransporterIdUnderTheNameTransporterId_whenTheTransporterIsNotFound() {
+    NotFoundException refusal = NotFoundException.transporterNotFound("tr-1", "org-header");
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            NotFoundExceptionTest.class, () -> refusal.logRefusal(LOG.atWarn()));
+
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Resource not found",
+        Map.of("tenant.message", "resourceType transporter, transporterId tr-1"));
   }
 }

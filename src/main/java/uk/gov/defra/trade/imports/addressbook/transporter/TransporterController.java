@@ -164,7 +164,12 @@ public class TransporterController {
           @RequestParam(name = "searchType", required = false)
           List<TransporterType> searchTypes) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
+        RESOURCE_TYPE,
+        TransporterService.TRANSPORTER_ID,
+        null,
+        orgId,
+        organisationId,
+        TransporterService.TRANSPORTER_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(),
             NamedValuesText.of(
@@ -238,7 +243,12 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, null, orgId, organisationId, TransporterService.TRANSPORTER_NOT_FOUND);
+        RESOURCE_TYPE,
+        TransporterService.TRANSPORTER_ID,
+        null,
+        orgId,
+        organisationId,
+        TransporterService.TRANSPORTER_NOT_FOUND);
     log.info("Creating transporter");
     Transporter created = transporterService.create(request, organisationId);
     URI location =
@@ -291,6 +301,7 @@ public class TransporterController {
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
         RESOURCE_TYPE,
+        TransporterService.TRANSPORTER_ID,
         transporterId,
         orgId,
         organisationId,
@@ -365,6 +376,7 @@ public class TransporterController {
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
         RESOURCE_TYPE,
+        TransporterService.TRANSPORTER_ID,
         transporterId,
         orgId,
         organisationId,
@@ -419,6 +431,7 @@ public class TransporterController {
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
         RESOURCE_TYPE,
+        TransporterService.TRANSPORTER_ID,
         transporterId,
         orgId,
         organisationId,

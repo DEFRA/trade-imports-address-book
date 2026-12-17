@@ -16,14 +16,14 @@ class OrganisationScopeTest {
     assertThatNoException()
         .isThrownBy(
             () ->
-                OrganisationScope.authorise("address", "abc", "org-1", "org-1", DETAIL));
+                OrganisationScope.authorise("address", "addressId", "abc", "org-1", "org-1", DETAIL));
   }
 
   @Test
   void authorise_refusesAMismatchedOrganisationWithANotFoundCarryingTheResourceAndBothOrganisations() {
     assertThatExceptionOfType(NotFoundException.class)
         .isThrownBy(
-            () -> OrganisationScope.authorise("address", "abc", "org-1", "org-2", DETAIL))
+            () -> OrganisationScope.authorise("address", "addressId", "abc", "org-1", "org-2", DETAIL))
         .satisfies(
             refusal -> {
               assertThat(refusal.detail()).isEqualTo(DETAIL);

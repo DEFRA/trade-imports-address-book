@@ -164,7 +164,12 @@ public class AddressController {
           @RequestParam(name = "searchRole", required = false)
           List<AddressRole> searchRoles) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, null, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
+        RESOURCE_TYPE,
+        AddressService.ADDRESS_ID,
+        null,
+        orgId,
+        organisationId,
+        AddressService.ADDRESS_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(),
             NamedValuesText.of(
@@ -238,7 +243,12 @@ public class AddressController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @Valid @RequestBody AddressRequest request) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, null, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
+        RESOURCE_TYPE,
+        AddressService.ADDRESS_ID,
+        null,
+        orgId,
+        organisationId,
+        AddressService.ADDRESS_NOT_FOUND);
     log.info("Creating address");
     Address created = addressService.create(request, organisationId);
     URI location =
@@ -290,7 +300,12 @@ public class AddressController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
+        RESOURCE_TYPE,
+        AddressService.ADDRESS_ID,
+        addressId,
+        orgId,
+        organisationId,
+        AddressService.ADDRESS_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
         .log("Fetching address");
@@ -360,7 +375,12 @@ public class AddressController {
       @PathVariable("address-id") String addressId,
       @Valid @RequestBody AddressRequest request) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
+        RESOURCE_TYPE,
+        AddressService.ADDRESS_ID,
+        addressId,
+        orgId,
+        organisationId,
+        AddressService.ADDRESS_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
         .log("Replacing address");
@@ -409,7 +429,12 @@ public class AddressController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("address-id") String addressId) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE, addressId, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);
+        RESOURCE_TYPE,
+        AddressService.ADDRESS_ID,
+        addressId,
+        orgId,
+        organisationId,
+        AddressService.ADDRESS_NOT_FOUND);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(AddressService.ADDRESS_ID, addressId))
         .log("Deleting address");

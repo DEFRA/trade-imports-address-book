@@ -148,7 +148,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       throws IOException {
     NotFoundException refusal =
         NotFoundException.organisationMismatch(
-            "organisation", null, pathOrganisationId, organisationId, "Resource not found");
+            "organisation", null, null, pathOrganisationId, organisationId, "Resource not found");
     refusal.logRefusal(log.atWarn().addKeyValue(LogFields.TENANT_ID, organisationId));
     refuse(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
   }

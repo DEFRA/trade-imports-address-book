@@ -32,7 +32,7 @@ public class TransporterService {
    */
   static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
 
-  static final String TRANSPORTER_ID = "transporterId";
+  public static final String TRANSPORTER_ID = "transporterId";
 
   private final TransporterRepository repository;
   private final TransporterMapper transporterMapper;

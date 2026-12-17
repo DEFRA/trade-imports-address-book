@@ -2,8 +2,10 @@ package uk.gov.defra.trade.imports.addressbook.exceptions;
 
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.lang.Nullable;
+import uk.gov.defra.trade.imports.addressbook.address.AddressService;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
+import uk.gov.defra.trade.imports.addressbook.transporter.TransporterService;
 
 /**
  * A record the caller may not see: an unknown id, another organisation's id, or a path {@code
@@ -14,6 +16,7 @@ public class NotFoundException extends RuntimeException {
 
   private final String detail;
   private final String resourceType;
+  private final String resourceIdName;
   private final String resourceId;
   private final String pathOrganisationId;
   private final String reason;
@@ -22,12 +25,14 @@ public class NotFoundException extends RuntimeException {
       String detail,
       String message,
       String resourceType,
+      @Nullable String resourceIdName,
       @Nullable String resourceId,
       @Nullable String pathOrganisationId,
       @Nullable String reason) {
     super(message);
     this.detail = detail;
     this.resourceType = resourceType;
+    this.resourceIdName = resourceIdName;
     this.resourceId = resourceId;
     this.pathOrganisationId = pathOrganisationId;
     this.reason = reason;
@@ -39,13 +44,14 @@ public class NotFoundException extends RuntimeException {
    * @param addressId the requested address id
    * @param organisationId the caller's organisation id
    * @return an exception whose message names both ids, with resource type {@code address} and the
-   *     address id as its resource id
+   *     address id named {@code addressId}
    */
   public static NotFoundException addressNotFound(String addressId, String organisationId) {
     return new NotFoundException(
         "Address not found",
         "Address " + addressId + " not found in organisation " + organisationId,
         "address",
+        AddressService.ADDRESS_ID,
         addressId,
         null,
         null);
@@ -57,13 +63,14 @@ public class NotFoundException extends RuntimeException {
    * @param transporterId the requested transporter id
    * @param organisationId the caller's organisation id
    * @return an exception whose message names both ids, with resource type {@code transporter} and
-   *     the transporter id as its resource id
+   *     the transporter id named {@code transporterId}
    */
   public static NotFoundException transporterNotFound(String transporterId, String organisationId) {
     return new NotFoundException(
         "Transporter not found",
         "Transporter " + transporterId + " not found in organisation " + organisationId,
         "transporter",
+        TransporterService.TRANSPORTER_ID,
         transporterId,
         null,
         null);
@@ -73,6 +80,8 @@ public class NotFoundException extends RuntimeException {
    * A path organisation id that disagrees with the caller's organisation id.
    *
    * @param resourceType the type of resource asked for
+   * @param resourceIdName the name the resource id is logged under, or null when there is no
+   *     resource id
    * @param resourceId the id of the resource asked for, or null when the request scopes the
    *     organisation itself
    * @param pathOrganisationId the organisation id from the path
@@ -83,6 +92,7 @@ public class NotFoundException extends RuntimeException {
    */
   public static NotFoundException organisationMismatch(
       String resourceType,
+      @Nullable String resourceIdName,
       @Nullable String resourceId,
       String pathOrganisationId,
       String callerOrganisationId,
@@ -94,6 +104,7 @@ public class NotFoundException extends RuntimeException {
             + " is not the caller's organisation "
             + callerOrganisationId,
         resourceType,
+        resourceIdName,
         resourceId,
         pathOrganisationId,
         "organisation-mismatch");
@@ -151,7 +162,7 @@ public class NotFoundException extends RuntimeException {
             NamedValuesText.of(
                 "resourceType",
                 resourceType,
-                "resourceId",
+                resourceIdName,
                 resourceId,
                 "pathOrganisationId",
                 pathOrganisationId))
