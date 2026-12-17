@@ -76,7 +76,7 @@ public class NotFoundException extends RuntimeException {
    * @param resourceId the id of the resource asked for, or null when the request scopes the
    *     organisation itself
    * @param pathOrganisationId the organisation id from the path
-   * @param organisationId the caller's organisation id, from the identity header
+   * @param callerOrganisationId the caller's organisation id, from the identity header
    * @param detail the text shown to the caller
    * @return the exception, its message naming both organisation ids and carrying the resource id,
    *     the resource type and the path organisation id
@@ -85,14 +85,14 @@ public class NotFoundException extends RuntimeException {
       String resourceType,
       @Nullable String resourceId,
       String pathOrganisationId,
-      String organisationId,
+      String callerOrganisationId,
       String detail) {
     return new NotFoundException(
         detail,
         "Organisation mismatch: path orgId "
             + pathOrganisationId
             + " is not the caller's organisation "
-            + organisationId,
+            + callerOrganisationId,
         resourceType,
         resourceId,
         pathOrganisationId,

@@ -14,7 +14,7 @@ public final class OrganisationScope {
    *     itself rather than one record (a list or a create)
    * @param pathOrganisationId the organisation scope from the request path
    * @param callerOrganisationId the caller's organisation id, from the identity header
-   * @param notFoundMessage the message to raise when the two disagree
+   * @param detail the text shown to the caller when the two disagree
    * @throws NotFoundException if {@code pathOrganisationId} does not match {@code
    *     callerOrganisationId}
    */
@@ -23,10 +23,10 @@ public final class OrganisationScope {
       @Nullable String resourceId,
       String pathOrganisationId,
       String callerOrganisationId,
-      String notFoundMessage) {
+      String detail) {
     if (!callerOrganisationId.equals(pathOrganisationId)) {
       throw NotFoundException.organisationMismatch(
-          resourceType, resourceId, pathOrganisationId, callerOrganisationId, notFoundMessage);
+          resourceType, resourceId, pathOrganisationId, callerOrganisationId, detail);
     }
   }
 }
