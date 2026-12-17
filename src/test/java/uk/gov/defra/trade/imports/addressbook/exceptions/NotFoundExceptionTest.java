@@ -14,7 +14,7 @@ class NotFoundExceptionTest {
   private static final Logger LOG = LoggerFactory.getLogger(NotFoundExceptionTest.class);
 
   @Test
-  void logRefusal_logsTheReasonAndTheResourceAtWarn_whenTheOrganisationMismatches() {
+  void logRefusal_logsTheReasonAndTheResource_whenTheOrganisationMismatches() {
     NotFoundException refusal =
         NotFoundException.organisationMismatch(
             "address", "addressId", "addr-1", "org-path", "org-header", "Address not found");
