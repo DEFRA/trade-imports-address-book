@@ -113,8 +113,8 @@ class ProxyConfigTest {
     assertThat(CapturedLogs.keyValues(line))
         .isEqualTo(
             Map.of(
-                "tenant.message",
-                "proxy http://***@proxy example:3128, reason Illegal character in authority"));
+                LogFields.EVENT_REASON, "Illegal character in authority",
+                LogFields.TENANT_MESSAGE, "proxy http://***@proxy example:3128"));
     CapturedLogs.assertLogsStandInFor(line, IllegalArgumentException.class);
   }
 
