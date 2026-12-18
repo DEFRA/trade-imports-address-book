@@ -35,18 +35,18 @@ public class NotFoundException extends RuntimeException {
    *
    * @param kind the kind of resource asked for
    * @param resourceId the requested id
-   * @param organisationId the caller's organisation id
+   * @param callerOrganisationId the caller's organisation id
    * @return an exception whose message names the kind and both ids, logged with the kind's type
    *     and the id under the kind's id name
    */
   public static NotFoundException notFound(
-      ResourceKind kind, String resourceId, String organisationId) {
+      ResourceKind kind, String resourceId, String callerOrganisationId) {
     return new NotFoundException(
         capitalised(kind.type())
             + " "
             + resourceId
             + " not found in organisation "
-            + organisationId,
+            + callerOrganisationId,
         kind,
         resourceId,
         null,

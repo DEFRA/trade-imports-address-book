@@ -156,16 +156,27 @@ public final class CapturedLogs {
   }
 
   public static JsonNode asWrittenByEcsEncoder(ILoggingEvent event) {
+    EcsEventEncoder encoder = startedEcsEncoder();
+    try {
+      return encodedBy(encoder, event);
+    } finally {
+      encoder.stop();
+    }
+  }
+
+  public static EcsEventEncoder startedEcsEncoder() {
     EcsEventEncoder encoder = new EcsEventEncoder();
-    encoder.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
+    encoder.setContext(new LoggerContext());
     encoder.setServiceName("trade-imports-address-book");
     encoder.start();
+    return encoder;
+  }
+
+  public static JsonNode encodedBy(EcsEventEncoder encoder, ILoggingEvent event) {
     try {
       return JSON.readTree(encoder.encode(event));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
-    } finally {
-      encoder.stop();
     }
   }
 }

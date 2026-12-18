@@ -7,11 +7,12 @@ import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TENANT_ID
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TENANT_MESSAGE;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.encodedBy;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.startedEcsEncoder;
 
 import lombok.extern.slf4j.Slf4j;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.ThrowingRunnable;
-import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.status.Status;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 
@@ -32,14 +32,7 @@ class EcsEventEncoderTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-  private final EcsEventEncoder encoder = new EcsEventEncoder();
-
-  @BeforeEach
-  void startEncoder() {
-    encoder.setContext(new LoggerContext());
-    encoder.setServiceName("trade-imports-address-book");
-    encoder.start();
-  }
+  private final EcsEventEncoder encoder = startedEcsEncoder();
 
   @AfterEach
   void clearMdc() {
@@ -428,8 +421,8 @@ class EcsEventEncoderTest {
     return loggedBy(EcsEventEncoderTest.class, logging).getFirst();
   }
 
-  private JsonNode encode(ILoggingEvent event) throws IOException {
-    return JSON.readTree(encoder.encode(event));
+  private JsonNode encode(ILoggingEvent event) {
+    return encodedBy(encoder, event);
   }
 
   private void assertWarned(String text) {

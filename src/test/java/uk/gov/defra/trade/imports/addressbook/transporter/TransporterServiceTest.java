@@ -107,8 +107,7 @@ class TransporterServiceTest {
 
   @Test
   void update_ofAnotherOrganisationsIdThrowsNotFound() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor("org-other");
     TransporterRequest request = validCommercialRequest().build();
 
     assertThatExceptionOfType(NotFoundException.class)
@@ -117,8 +116,7 @@ class TransporterServiceTest {
 
   @Test
   void update_refusesAnUnknownTransporterWithTheTransporterNotFoundDetailAndItsIdAsTransporterId() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor(ORG);
     TransporterRequest request = validCommercialRequest().build();
 
     NotFoundException refusal =
@@ -130,8 +128,7 @@ class TransporterServiceTest {
 
   @Test
   void delete_refusesAnUnknownTransporterWithTheTransporterNotFoundDetailAndItsIdAsTransporterId() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor(ORG);
 
     NotFoundException refusal =
         catchThrowableOfType(
@@ -216,8 +213,7 @@ class TransporterServiceTest {
 
   @Test
   void delete_ofAnUnknownOrAnotherOrganisationsIdThrowsNotFound() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor("org-other");
 
     assertThatExceptionOfType(NotFoundException.class)
         .isThrownBy(() -> service.delete(STORED_TRANSPORTER_ID, "org-other"));
@@ -263,6 +259,11 @@ class TransporterServiceTest {
     ArgumentCaptor<Transporter> saved = ArgumentCaptor.forClass(Transporter.class);
     when(repository.save(saved.capture())).thenAnswer(invocation -> invocation.getArgument(0));
     return saved;
+  }
+
+  private void givenNoStoredTransporterFor(String organisationId) {
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, organisationId))
+        .thenReturn(Optional.empty());
   }
 
   private Transporter givenAStoredActiveTransporter() {
