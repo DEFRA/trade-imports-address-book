@@ -40,7 +40,7 @@ public record AddressResponse(
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "GB")
         String countryCode,
-    @Schema(description = "Contact telephone number", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Contact phone number", requiredMode = Schema.RequiredMode.REQUIRED)
         String phone,
     @Schema(description = "Contact email address", requiredMode = Schema.RequiredMode.REQUIRED)
         String email,
