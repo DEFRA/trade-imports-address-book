@@ -3,30 +3,21 @@ package uk.gov.defra.trade.imports.addressbook;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertRefusalLogged;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import uk.gov.defra.trade.imports.addressbook.address.AddressService;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
-import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class OrganisationScopeTest {
-
-  private static final Logger LOG = LoggerFactory.getLogger(OrganisationScopeTest.class);
-  private static final String DETAIL = "Address not found";
 
   @Test
   void authorise_allowsAMatchingOrganisation() {
     assertThatNoException()
         .isThrownBy(
-            () ->
-                OrganisationScope.authorise(
-                    "address", "addressId", "abc", "org-1", "org-1", DETAIL));
+            () -> OrganisationScope.authorise(AddressService.ADDRESS, "abc", "org-1", "org-1"));
   }
 
   @Test
@@ -34,20 +25,12 @@ class OrganisationScopeTest {
     NotFoundException refusal =
         catchThrowableOfType(
             NotFoundException.class,
-            () ->
-                OrganisationScope.authorise(
-                    "address", "addressId", "abc", "org-1", "org-2", DETAIL));
+            () -> OrganisationScope.authorise(AddressService.ADDRESS, "abc", "org-1", "org-2"));
 
-    List<ILoggingEvent> events =
-        CapturedLogs.loggedBy(
-            OrganisationScopeTest.class, () -> refusal.logRefusal(LOG.atWarn()));
-
-    assertThat(refusal.detail()).isEqualTo(DETAIL);
+    assertThat(refusal.detail()).isEqualTo("Address not found");
     assertThat(refusal.getMessage()).contains("org-1").contains("org-2");
-    CapturedLogs.assertOneLineWithFields(
-        events,
-        Level.WARN,
-        "Resource not found",
+    assertRefusalLogged(
+        refusal,
         Map.of(
             LogFields.EVENT_REASON, "organisation-mismatch",
             LogFields.TENANT_MESSAGE,

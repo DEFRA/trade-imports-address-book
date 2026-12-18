@@ -17,6 +17,7 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
@@ -25,9 +26,10 @@ import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 @Slf4j
 public class TransporterService {
 
-  static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
-
   static final String TRANSPORTER_ID = "transporterId";
+
+  public static final ResourceKind TRANSPORTER =
+      new ResourceKind("transporter", TRANSPORTER_ID, "Transporter not found");
 
   private final TransporterRepository repository;
   private final TransporterMapper transporterMapper;
@@ -166,9 +168,7 @@ public class TransporterService {
             .findByIdAndOrganisationId(id, organisationId)
             .filter(transporter -> transporter.getStatus() != TransporterStatus.DELETED)
             .orElseThrow(
-                () ->
-                    NotFoundException.transporterNotFound(
-                        TRANSPORTER_ID, id, organisationId, TRANSPORTER_NOT_FOUND));
+                () -> NotFoundException.notFound(TRANSPORTER, id, organisationId));
 
     transporterMapper.updateEntity(request, existing);
 
@@ -192,9 +192,7 @@ public class TransporterService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .orElseThrow(
-                () ->
-                    NotFoundException.transporterNotFound(
-                        TRANSPORTER_ID, id, organisationId, TRANSPORTER_NOT_FOUND));
+                () -> NotFoundException.notFound(TRANSPORTER, id, organisationId));
 
     if (existing.getStatus() == TransporterStatus.DELETED) {
       return;

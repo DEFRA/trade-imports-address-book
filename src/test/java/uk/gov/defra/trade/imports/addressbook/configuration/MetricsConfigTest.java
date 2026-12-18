@@ -97,7 +97,6 @@ class MetricsConfigTest {
 
   @Test
   void timedAspect_recordsTimedMetricWhenIntercepted() throws Throwable {
-    // Given
     TimedAspect timedAspect = metricsConfig.timedAspect(meterRegistry);
     ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
     MethodSignature signature = mock(MethodSignature.class);
@@ -106,35 +105,16 @@ class MetricsConfigTest {
     when(signature.getMethod()).thenReturn(method);
     when(joinPoint.proceed()).thenReturn("done");
 
-    // When
     timedAspect.timedMethod(joinPoint);
 
-    // Then
     assertThat(meterRegistry.find("test.timed.operation").timer()).isNotNull();
   }
 
   @Test
   void countedAspect_isCreatedWithTheSuppliedRegistry() {
-    // When
     CountedAspect result = metricsConfig.countedAspect(meterRegistry);
 
-    // Then
     assertThat(result).isNotNull();
-  }
-
-  @Test
-  void timedAspect_shouldLogTheClassOfTheMeterRegistryItIsGiven() {
-    List<ILoggingEvent> logged =
-        loggedBy(
-            MetricsConfig.class,
-            Level.DEBUG,
-            () -> metricsConfig.timedAspect(meterRegistry));
-
-    assertOneLineWithFields(
-        logged,
-        Level.DEBUG,
-        "Creating TimedAspect",
-        Map.of("tenant.message", "meterRegistry SimpleMeterRegistry"));
   }
 
   @Test

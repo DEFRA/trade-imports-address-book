@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 
 /**
@@ -148,7 +149,10 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       throws IOException {
     NotFoundException refusal =
         NotFoundException.organisationMismatch(
-            "organisation", null, null, pathOrganisationId, organisationId, "Resource not found");
+            new ResourceKind("organisation", null, "Resource not found"),
+            null,
+            pathOrganisationId,
+            organisationId);
     refusal.logRefusal(log.atWarn().addKeyValue(LogFields.TENANT_ID, organisationId));
     refuse(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
   }

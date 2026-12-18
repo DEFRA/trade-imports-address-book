@@ -25,6 +25,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.addressbook.address.AddressService;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
@@ -269,12 +270,7 @@ class GlobalExceptionHandlerTest {
             () ->
                 exceptionHandler.handleNotFoundException(
                     NotFoundException.organisationMismatch(
-                        "address",
-                        "addressId",
-                        "addr-1",
-                        "org-path",
-                        "org-header",
-                        "Address not found")));
+                        AddressService.ADDRESS, "addr-1", "org-path", "org-header")));
 
     CapturedLogs.assertOneLineWithFieldsAndCause(
         events,
@@ -297,7 +293,7 @@ class GlobalExceptionHandlerTest {
         exceptionHandler
             .handleNotFoundException(
                 NotFoundException.organisationMismatch(
-                    "address", "addressId", "addr-1", "org-path", "org-header", "Address not found"))
+                    AddressService.ADDRESS, "addr-1", "org-path", "org-header"))
             .getBody();
     Problem unknownAddress =
         exceptionHandler.handleNotFoundException(unknownAddressRefusal()).getBody();
@@ -398,6 +394,6 @@ class GlobalExceptionHandlerTest {
   }
 
   private static NotFoundException unknownAddressRefusal() {
-    return NotFoundException.addressNotFound("addressId", "addr-1", "org-a", "Address not found");
+    return NotFoundException.notFound(AddressService.ADDRESS, "addr-1", "org-a");
   }
 }

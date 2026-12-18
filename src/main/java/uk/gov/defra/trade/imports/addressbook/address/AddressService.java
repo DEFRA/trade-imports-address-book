@@ -16,6 +16,7 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
@@ -25,9 +26,10 @@ import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 @Slf4j
 public class AddressService {
 
-  static final String ADDRESS_NOT_FOUND = "Address not found";
-
   static final String ADDRESS_ID = "addressId";
+
+  public static final ResourceKind ADDRESS =
+      new ResourceKind("address", ADDRESS_ID, "Address not found");
 
   private final AddressRepository repository;
   private final AddressMapper addressMapper;
@@ -160,9 +162,7 @@ public class AddressService {
             .findByIdAndOrganisationId(id, organisationId)
             .filter(address -> address.getStatus() != AddressStatus.DELETED)
             .orElseThrow(
-                () ->
-                    NotFoundException.addressNotFound(
-                        ADDRESS_ID, id, organisationId, ADDRESS_NOT_FOUND));
+                () -> NotFoundException.notFound(ADDRESS, id, organisationId));
 
     addressMapper.updateEntity(request, existing);
 
@@ -187,9 +187,7 @@ public class AddressService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .orElseThrow(
-                () ->
-                    NotFoundException.addressNotFound(
-                        ADDRESS_ID, id, organisationId, ADDRESS_NOT_FOUND));
+                () -> NotFoundException.notFound(ADDRESS, id, organisationId));
 
     if (existing.getStatus() == AddressStatus.DELETED) {
       LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, id))

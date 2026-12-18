@@ -2,13 +2,12 @@ package uk.gov.defra.trade.imports.addressbook.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFields;
-import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationCount;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationMillis;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.failureCount;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.failureTotal;
-import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.timedFailureLineFields;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallLines.timedFailureLineFields;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -50,16 +49,15 @@ class ExternalCallRecorderTest {
             ExternalCallRecorder.class,
             () -> recorder.recordSuccess("mongodb", "find", Duration.ofMillis(2)));
 
-    assertThat(lines).hasSize(1);
-    ILoggingEvent line = lines.getFirst();
-    assertThat(line.getLevel()).isEqualTo(Level.INFO);
-    assertThat(line.getFormattedMessage()).isEqualTo("External call succeeded");
-    assertThat(keyValues(line))
-        .containsEntry("event.category", "external-call")
-        .containsEntry("event.action", "mongodb/find")
-        .containsEntry("event.outcome", "success")
-        .containsEntry("event.duration", 2_000_000L);
-    assertThat(line.getThrowableProxy()).isNull();
+    assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "External call succeeded",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "mongodb/find",
+            "event.outcome", "success",
+            "event.duration", 2_000_000L));
   }
 
   @Test
@@ -91,11 +89,6 @@ class ExternalCallRecorderTest {
         lines,
         Level.WARN,
         "External call failed",
-        Map.of(
-            "event.category", "external-call",
-            "event.action", "mongodb/update",
-            "event.outcome", "failure",
-            "event.duration", 4_000_000L,
-            "error.type", "java.lang.IllegalStateException"));
+        timedFailureLineFields("mongodb/update", Duration.ofMillis(4), new IllegalStateException()));
   }
 }

@@ -3,8 +3,8 @@ package uk.gov.defra.trade.imports.addressbook.logging;
 import org.slf4j.spi.LoggingEventBuilder;
 
 /**
- * The keys of the key-value pairs a log line carries its context in, and a helper that adds a
- * tenant message to a line unless it is null.
+ * The keys of the key-value pairs a log line carries its context in, and helpers that add a
+ * value to a line unless it is null.
  */
 public final class LogFields {
 
@@ -30,5 +30,10 @@ public final class LogFields {
   public static LoggingEventBuilder withTenantMessage(
       LoggingEventBuilder line, String tenantMessage) {
     return tenantMessage == null ? line : line.addKeyValue(TENANT_MESSAGE, tenantMessage);
+  }
+
+  /** Adds the reason to the line as its event reason, unless the reason is null. */
+  public static LoggingEventBuilder withReason(LoggingEventBuilder builder, String reason) {
+    return reason == null ? builder : builder.addKeyValue(EVENT_REASON, reason);
   }
 }

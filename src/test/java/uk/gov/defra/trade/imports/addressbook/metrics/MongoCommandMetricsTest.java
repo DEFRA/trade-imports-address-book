@@ -6,7 +6,7 @@ import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.lo
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationCount;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.durationMillis;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.failureTotal;
-import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallMeters.timedFailureLineFields;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.ExternalCallLines.timedFailureLineFields;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;

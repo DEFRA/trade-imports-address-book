@@ -14,7 +14,6 @@ import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTest
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.storedTransporter;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.validCommercialRequest;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -29,8 +28,6 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
@@ -42,7 +39,6 @@ import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 @ExtendWith(MockitoExtension.class)
 class TransporterServiceTest {
 
-  private static final Logger LOG = LoggerFactory.getLogger(TransporterServiceTest.class);
   private static final String ORG = "org-uuid-1";
   private static final AddressTtlConfig NO_TTL = new AddressTtlConfig(null, "dev");
   private static final RequestedTransporterListFilters NO_FILTERS =
@@ -128,14 +124,26 @@ class TransporterServiceTest {
     NotFoundException refusal =
         catchThrowableOfType(
             NotFoundException.class, () -> service.update(STORED_TRANSPORTER_ID, request, ORG));
-    List<ILoggingEvent> events =
-        loggedBy(TransporterServiceTest.class, () -> refusal.logRefusal(LOG.atWarn()));
 
+    assertRefusedAsAnUnknownTransporter(refusal);
+  }
+
+  @Test
+  void delete_refusesAnUnknownTransporterWithTheTransporterNotFoundDetailAndItsIdAsTransporterId() {
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.empty());
+
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class, () -> service.delete(STORED_TRANSPORTER_ID, ORG));
+
+    assertRefusedAsAnUnknownTransporter(refusal);
+  }
+
+  private static void assertRefusedAsAnUnknownTransporter(NotFoundException refusal) {
     assertThat(refusal.detail()).isEqualTo("Transporter not found");
-    CapturedLogs.assertOneLineWithFields(
-        events,
-        Level.WARN,
-        "Resource not found",
+    CapturedLogs.assertRefusalLogged(
+        refusal,
         Map.of(
             LogFields.TENANT_MESSAGE,
             "resourceType transporter, transporterId " + STORED_TRANSPORTER_ID));

@@ -9,9 +9,11 @@ import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.URL_PATH;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 
+import lombok.extern.slf4j.Slf4j;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.ThrowingRunnable;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.status.Status;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -23,21 +25,18 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
+@Slf4j
 class EcsEventEncoderTest {
 
-  private static final Logger LOG = LoggerFactory.getLogger(EcsEventEncoderTest.class);
-  private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new ObjectMapper();
 
   private final EcsEventEncoder encoder = new EcsEventEncoder();
 
   @BeforeEach
   void startEncoder() {
-    var context = (LoggerContext) LoggerFactory.getILoggerFactory();
-    encoder.setContext(context);
+    encoder.setContext(new LoggerContext());
     encoder.setServiceName("trade-imports-address-book");
     encoder.start();
   }
@@ -52,7 +51,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue("event.category", "external-call")
                     .addKeyValue("event.action", "mongodb/find")
                     .addKeyValue("event.outcome", "success")
@@ -75,7 +74,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atWarn()
+                log.atWarn()
                     .addKeyValue("event.outcome", "failure")
                     .setCause(new IllegalStateException("mongo unavailable"))
                     .log("External call failed"));
@@ -93,7 +92,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atWarn()
+                log.atWarn()
                     .addKeyValue("event.outcome", "failure")
                     .addKeyValue("error.type", "java.lang.IllegalStateException")
                     .addKeyValue("error.message", "mongo unavailable")
@@ -117,7 +116,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue(HTTP_RESPONSE_STATUS_CODE, 200)
                     .addKeyValue("user.id", "user-1")
                     .addKeyValue(TENANT_MESSAGE, "version 3")
@@ -143,7 +142,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue(LogFields.SERVER_ADDRESS, "proxy.example:3128")
                     .addKeyValue(LogFields.URL_FULL, "http://external.example/api")
                     .log("Proxy connection failed"));
@@ -157,7 +156,7 @@ class EcsEventEncoderTest {
 
   @Test
   void encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat() throws IOException {
-    JsonNode line = encode(logged(() -> LOG.info("Started")));
+    JsonNode line = encode(logged(() -> log.info("Started")));
 
     assertThat(line.path("log").path("logger").asText()).isEqualTo(EcsEventEncoderTest.class.getName());
     assertThat(line.path("process").path("thread").path("name").asText()).isNotBlank();
@@ -167,7 +166,7 @@ class EcsEventEncoderTest {
 
   @Test
   void encode_shouldWriteTheLogLevelFlat() throws IOException {
-    JsonNode line = encode(logged(() -> LOG.info("Started")));
+    JsonNode line = encode(logged(() -> log.info("Started")));
 
     assertThat(line.path("log.level").asText()).isEqualTo("INFO");
   }
@@ -175,7 +174,7 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldNestTheErrorCode() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atWarn().addKeyValue("error.code", "E1").log("External call failed"));
+        logged(() -> log.atWarn().addKeyValue("error.code", "E1").log("External call failed"));
 
     JsonNode line = encode(event);
 
@@ -186,31 +185,25 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atInfo().addKeyValue("foo", "x").log("Unmapped pair"));
+        logged(() -> log.atInfo().addKeyValue("foo", "x").log("Unmapped pair"));
 
     JsonNode line = encode(event);
 
     assertThat(line.has("foo")).isFalse();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(status -> status.getMessage().contains("Field foo is not written"));
+    assertWarned("Field foo is not written");
   }
 
   @Test
-  void encode_shouldNotWriteAnErrorKeyValuePairCdpDoesNotKeep_andWarnNamingTheKey()
+  void encode_shouldNotWriteAnErrorKeyValuePairOutsideTheErrorKeysItWrites_andWarnNamingTheKey()
       throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atWarn().addKeyValue("error.id", "E-1").log("External call failed"));
+        logged(() -> log.atWarn().addKeyValue("error.id", "E-1").log("External call failed"));
 
     JsonNode line = encode(event);
 
     assertThat(line.has("error.id")).isFalse();
     assertThat(line.path("error").has("id")).isFalse();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field error.id is not written: CDP keeps no such error field"));
+    assertWarned("Field error.id is not written: the encoder writes no other error key");
   }
 
   @Test
@@ -219,7 +212,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atWarn()
+                log.atWarn()
                     .addKeyValue("error.message", "from the pair")
                     .setCause(new IllegalStateException("from the throwable"))
                     .log("External call failed"));
@@ -236,21 +229,18 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atWarn()
+                log.atWarn()
                     .addKeyValue("error.type", "from the pair")
                     .setCause(new IllegalStateException("from the throwable"))
                     .log("External call failed"));
 
-    JsonNode line = encode(event);
+    String text = new String(encoder.encode(event), StandardCharsets.UTF_8);
 
-    assertThat(line.path("error.type").asText()).isEqualTo("java.lang.IllegalStateException");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains(
-                        "Field error.type is not written: the line's throwable writes the error fields"));
+    assertThat(text.split("\"error.type\"", -1)).hasSize(2);
+    assertThat(text).doesNotContain("from the pair");
+    assertThat(encode(event).path("error.type").asText())
+        .isEqualTo("java.lang.IllegalStateException");
+    assertWarned("Field error.type is not written: the line's throwable writes the error fields");
   }
 
   @Test
@@ -259,7 +249,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue("event.action", "first")
                     .addKeyValue("event.action", "second")
                     .log("Action given twice"));
@@ -268,12 +258,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("event").path("action").asText()).isEqualTo("first");
     assertThat(line.toString()).doesNotContain("second");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field event.action is not written: the line already holds it"));
+    assertWarned("Field event.action is not written: the line already holds it");
   }
 
   @Test
@@ -281,7 +266,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue("http.request", "GET /notifications")
                     .addKeyValue(HTTP_REQUEST_METHOD, "GET")
                     .log("Request received"));
@@ -290,12 +275,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("http").path("request").asText()).isEqualTo("GET /notifications");
     assertThat(line.toString()).doesNotContain("\"method\"");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field http.request.method is not written: request holds a value"));
+    assertWarned("Field http.request.method is not written: request holds a value");
   }
 
   @Test
@@ -303,7 +283,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue(HTTP_REQUEST_METHOD, "GET")
                     .addKeyValue("http.request", "GET /notifications")
                     .log("Request received"));
@@ -312,17 +292,14 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("http").path("request").path("method").asText()).isEqualTo("GET");
     assertThat(line.path("http").path("request").isObject()).isTrue();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status.getMessage().contains("Field http.request is not written: it holds an object"));
+    assertWarned("Field http.request is not written: it holds an object");
   }
 
   @Test
   void encode_shouldKeepAnMdcEntryWithAnotherPrefixFlat() throws IOException {
     MDC.put("service.version", "1.2.3");
 
-    JsonNode line = encode(logged(() -> LOG.info("Started")));
+    JsonNode line = encode(logged(() -> log.info("Started")));
 
     assertThat(line.path("service.version").asText()).isEqualTo("1.2.3");
   }
@@ -330,7 +307,7 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldEscapeStringValues() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atInfo().addKeyValue("event.action", "say \"hi\" \\ there").log("Hi"));
+        logged(() -> log.atInfo().addKeyValue("event.action", "say \"hi\" \\ there").log("Hi"));
 
     JsonNode line = encode(event);
 
@@ -340,7 +317,7 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldWriteAJsonNull_whenAnEventValueIsNull() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atInfo().addKeyValue("event.outcome", (Object) null).log("No outcome"));
+        logged(() -> log.atInfo().addKeyValue("event.outcome", (Object) null).log("No outcome"));
 
     JsonNode outcome = encode(event).path("event").path("outcome");
 
@@ -352,7 +329,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue("event.duration", Double.NaN)
                     .addKeyValue("event.risk_score", Float.POSITIVE_INFINITY)
                     .log("Not a number"));
@@ -366,7 +343,7 @@ class EcsEventEncoderTest {
   @Test
   void encode_shouldWriteTheDatasetInsideTheEventObject_andNoFlatEventField() throws IOException {
     ILoggingEvent event =
-        logged(() -> LOG.atInfo().addKeyValue("event.outcome", "success").log("Done"));
+        logged(() -> log.atInfo().addKeyValue("event.outcome", "success").log("Done"));
 
     JsonNode line = encode(event);
 
@@ -381,7 +358,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atInfo()
+                log.atInfo()
                     .addKeyValue("event.dataset", "from-the-caller")
                     .log("Dataset given"));
 
@@ -390,8 +367,7 @@ class EcsEventEncoderTest {
     assertThat(line.path("event").path("dataset").asText())
         .isEqualTo("trade-imports-address-book");
     assertThat(line.toString()).doesNotContain("from-the-caller");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(status -> status.getMessage().contains("Field event.dataset is not written"));
+    assertWarned("Field event.dataset is not written");
   }
 
   @Test
@@ -403,7 +379,7 @@ class EcsEventEncoderTest {
     ILoggingEvent event =
         logged(
             () ->
-                LOG.atWarn()
+                log.atWarn()
                     .setCause(ExceptionWithoutInput.standingInFor(original))
                     .log("Request body unreadable"));
 
@@ -431,7 +407,7 @@ class EcsEventEncoderTest {
     assertThat(keys).isNotEmpty();
     for (String key : keys) {
       String value = "value of " + key;
-      JsonNode line = encode(logged(() -> LOG.atInfo().addKeyValue(key, value).log("Logged")));
+      JsonNode line = encode(logged(() -> log.atInfo().addKeyValue(key, value).log("Logged")));
       JsonNode written =
           flatKeys.contains(key) ? line.path(key) : line.at("/" + key.replace('.', '/'));
       assertThat(written.asText()).as(key).isEqualTo(value);
@@ -454,5 +430,12 @@ class EcsEventEncoderTest {
 
   private JsonNode encode(ILoggingEvent event) throws IOException {
     return JSON.readTree(encoder.encode(event));
+  }
+
+  private void assertWarned(String text) {
+    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
+        .filteredOn(status -> status.getLevel() == Status.WARN)
+        .extracting(Status::getMessage)
+        .anyMatch(message -> message.contains(text));
   }
 }

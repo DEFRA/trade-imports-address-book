@@ -15,11 +15,15 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.KeyValuePair;
+import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.logging.EcsEventEncoder;
 import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
 
+@Slf4j
 public final class CapturedLogs {
 
   private static final ObjectMapper JSON = new ObjectMapper();
@@ -92,6 +96,12 @@ public final class CapturedLogs {
     return event;
   }
 
+  public static void assertRefusalLogged(NotFoundException refusal, Map<String, Object> fields) {
+    List<ILoggingEvent> events =
+        loggedBy(CapturedLogs.class, () -> refusal.logRefusal(log.atWarn()));
+    assertOneLineWithFields(events, Level.WARN, "Resource not found", fields);
+  }
+
   public static ILoggingEvent assertOneLine(
       List<ILoggingEvent> events, Level level, String formattedMessage) {
     assertThat(events).hasSize(1);
@@ -127,11 +137,11 @@ public final class CapturedLogs {
   }
 
   public static void assertLogsStandInFor(
-      ILoggingEvent line, Class<? extends Throwable> original) {
+      ILoggingEvent event, Class<? extends Throwable> original) {
     String message = "Exception whose message can quote its input: " + original.getName();
-    assertCause(line, ExceptionWithoutInput.class, message);
-    assertThat(line.getThrowableProxy().getCause()).isNull();
-    JsonNode written = asWrittenByEcsEncoder(line);
+    assertCause(event, ExceptionWithoutInput.class, message);
+    assertThat(event.getThrowableProxy().getCause()).isNull();
+    JsonNode written = asWrittenByEcsEncoder(event);
     assertThat(written.path("error.type").asText()).isEqualTo(original.getName());
     assertThat(written.path("error.message").asText()).isEqualTo(message);
   }

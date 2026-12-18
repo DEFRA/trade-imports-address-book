@@ -20,7 +20,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -40,8 +39,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mapstruct.factory.Mappers;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,7 +52,6 @@ import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 @ExtendWith(MockitoExtension.class)
 class AddressServiceTest {
 
-  private static final Logger LOG = LoggerFactory.getLogger(AddressServiceTest.class);
   private static final String ORG = "org-uuid-1";
 
   @Mock private AddressRepository repository;
@@ -350,14 +346,9 @@ class AddressServiceTest {
   }
 
   private static void assertRefusedAsAnUnknownAddress(NotFoundException refusal) {
-    List<ILoggingEvent> events =
-        loggedBy(AddressServiceTest.class, () -> refusal.logRefusal(LOG.atWarn()));
-
     assertThat(refusal.detail()).isEqualTo("Address not found");
-    CapturedLogs.assertOneLineWithFields(
-        events,
-        Level.WARN,
-        "Resource not found",
+    CapturedLogs.assertRefusalLogged(
+        refusal,
         Map.of(LogFields.TENANT_MESSAGE, "resourceType address, addressId " + STORED_ADDRESS_ID));
   }
 

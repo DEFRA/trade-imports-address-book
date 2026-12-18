@@ -51,8 +51,6 @@ import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 @RequiredArgsConstructor
 public class TransporterController {
 
-  private static final String RESOURCE_TYPE = "transporter";
-
   private final TransporterService transporterService;
   private final TransporterMapper transporterMapper;
 
@@ -163,13 +161,7 @@ public class TransporterController {
               array = @ArraySchema(schema = @Schema(implementation = TransporterType.class)))
           @RequestParam(name = "searchType", required = false)
           List<TransporterType> searchTypes) {
-    OrganisationScope.authorise(
-        RESOURCE_TYPE,
-        TransporterService.TRANSPORTER_ID,
-        null,
-        orgId,
-        organisationId,
-        TransporterService.TRANSPORTER_NOT_FOUND);
+    OrganisationScope.authorise(TransporterService.TRANSPORTER, null, orgId, organisationId);
     LogFields.withTenantMessage(
             log.atInfo(),
             NamedValuesText.of(
@@ -242,13 +234,7 @@ public class TransporterController {
       @PathVariable String orgId,
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @Valid @RequestBody TransporterRequest request) {
-    OrganisationScope.authorise(
-        RESOURCE_TYPE,
-        TransporterService.TRANSPORTER_ID,
-        null,
-        orgId,
-        organisationId,
-        TransporterService.TRANSPORTER_NOT_FOUND);
+    OrganisationScope.authorise(TransporterService.TRANSPORTER, null, orgId, organisationId);
     log.info("Creating transporter");
     Transporter created = transporterService.create(request, organisationId);
     URI location =
@@ -300,12 +286,7 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE,
-        TransporterService.TRANSPORTER_ID,
-        transporterId,
-        orgId,
-        organisationId,
-        TransporterService.TRANSPORTER_NOT_FOUND);
+        TransporterService.TRANSPORTER, transporterId, orgId, organisationId);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
         .log("Fetching transporter");
@@ -314,11 +295,8 @@ public class TransporterController {
             .get(transporterId, organisationId)
             .orElseThrow(
                 () ->
-                    NotFoundException.transporterNotFound(
-                        TransporterService.TRANSPORTER_ID,
-                        transporterId,
-                        organisationId,
-                        TransporterService.TRANSPORTER_NOT_FOUND));
+                    NotFoundException.notFound(
+                        TransporterService.TRANSPORTER, transporterId, organisationId));
     return transporterMapper.toResponse(transporter);
   }
 
@@ -381,12 +359,7 @@ public class TransporterController {
       @PathVariable("transporter-id") String transporterId,
       @Valid @RequestBody TransporterRequest request) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE,
-        TransporterService.TRANSPORTER_ID,
-        transporterId,
-        orgId,
-        organisationId,
-        TransporterService.TRANSPORTER_NOT_FOUND);
+        TransporterService.TRANSPORTER, transporterId, orgId, organisationId);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
         .log("Replacing transporter");
@@ -436,12 +409,7 @@ public class TransporterController {
       @RequestHeader(IdentityHeaderFilter.ORGANISATION_ID_HEADER) String organisationId,
       @PathVariable("transporter-id") String transporterId) {
     OrganisationScope.authorise(
-        RESOURCE_TYPE,
-        TransporterService.TRANSPORTER_ID,
-        transporterId,
-        orgId,
-        organisationId,
-        TransporterService.TRANSPORTER_NOT_FOUND);
+        TransporterService.TRANSPORTER, transporterId, orgId, organisationId);
     LogFields.withTenantMessage(
             log.atInfo(), NamedValuesText.of(TransporterService.TRANSPORTER_ID, transporterId))
         .log("Deleting transporter");
