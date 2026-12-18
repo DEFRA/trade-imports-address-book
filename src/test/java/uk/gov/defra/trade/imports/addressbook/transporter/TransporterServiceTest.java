@@ -88,17 +88,14 @@ class TransporterServiceTest {
 
   @Test
   void get_forAnotherOrganisationsIdReturnsEmpty() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor("org-other");
 
     assertThat(service.get(STORED_TRANSPORTER_ID, "org-other")).isEmpty();
   }
 
   @Test
   void update_ofADeletedTransporterThrowsNotFound() {
-    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(tombstone));
+    givenAStoredDeletedTombstone();
     TransporterRequest request = validCommercialRequest().build();
 
     assertThatExceptionOfType(NotFoundException.class)
@@ -202,9 +199,7 @@ class TransporterServiceTest {
 
   @Test
   void delete_isIdempotentForAnAlreadyDeletedTombstone() {
-    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(tombstone));
+    givenAStoredDeletedTombstone();
 
     service.delete(STORED_TRANSPORTER_ID, ORG);
 
@@ -212,7 +207,7 @@ class TransporterServiceTest {
   }
 
   @Test
-  void delete_ofAnUnknownOrAnotherOrganisationsIdThrowsNotFound() {
+  void delete_ofAnotherOrganisationsIdThrowsNotFound() {
     givenNoStoredTransporterFor("org-other");
 
     assertThatExceptionOfType(NotFoundException.class)
@@ -264,6 +259,12 @@ class TransporterServiceTest {
   private void givenNoStoredTransporterFor(String organisationId) {
     when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, organisationId))
         .thenReturn(Optional.empty());
+  }
+
+  private void givenAStoredDeletedTombstone() {
+    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(tombstone));
   }
 
   private Transporter givenAStoredActiveTransporter() {
