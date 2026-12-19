@@ -8,7 +8,10 @@ import com.mongodb.event.ClusterListener;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * Whether MongoDB is available, from the servers the driver monitors: available while a connected
@@ -38,12 +41,11 @@ public class MongoAvailability implements ClusterListener {
     }
     state = reported;
     switch (reported) {
-      case AVAILABLE -> log.info("MongoDB is available, servers {}", addressesOf(servers));
+      case AVAILABLE -> serversLine(log.atInfo(), servers).log("MongoDB is available");
       case UNAVAILABLE -> logUnavailable(servers);
       case UNKNOWN ->
-          log.warn(
-              "MongoDB availability is unknown until every server is checked, servers {}",
-              addressesOf(servers));
+          serversLine(log.atWarn(), servers)
+              .log("MongoDB availability is unknown until every server is checked");
     }
   }
 
@@ -58,13 +60,19 @@ public class MongoAvailability implements ClusterListener {
   }
 
   private static void logUnavailable(List<ServerDescription> servers) {
-    if (servers.stream().anyMatch(MongoAvailability::isConnected)) {
-      log.warn(
-          "MongoDB is unavailable: servers {} are connected but none accepts writes",
-          addressesOf(servers));
-    } else {
-      log.warn("MongoDB is unavailable, servers {}", addressesOf(servers), firstFailure(servers));
-    }
+    LogFields.withTenantMessage(
+            log.atWarn(), NamedValuesText.of(
+                "connectedServers",
+                addressesOf(servers.stream().filter(MongoAvailability::isConnected).toList()),
+                "failedServers",
+                addressesOf(servers.stream().filter(MongoAvailability::hasFailed).toList())))
+        .setCause(firstFailure(servers))
+        .log("MongoDB is unavailable, no server accepts writes");
+  }
+
+  private static LoggingEventBuilder serversLine(
+      LoggingEventBuilder line, List<ServerDescription> servers) {
+    return LogFields.withTenantMessage(line, NamedValuesText.of("servers", addressesOf(servers)));
   }
 
   private static boolean acceptsWrites(ServerDescription server) {
@@ -72,7 +80,11 @@ public class MongoAvailability implements ClusterListener {
   }
 
   private static boolean isChecked(ServerDescription server) {
-    return isConnected(server) || server.getException() != null;
+    return isConnected(server) || hasFailed(server);
+  }
+
+  private static boolean hasFailed(ServerDescription server) {
+    return server.getException() != null;
   }
 
   private static boolean isConnected(ServerDescription server) {

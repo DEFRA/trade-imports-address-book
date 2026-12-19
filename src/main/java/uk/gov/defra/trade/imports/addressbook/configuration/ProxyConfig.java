@@ -8,8 +8,12 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.SocketAddress;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.addressbook.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,6 +26,7 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class ProxyConfig {
 
+  private static final String PROXY = "proxy";
   static final String NON_PROXY_HOSTS = "localhost|127.*|[::1]|*.cdp-int.defra.cloud";
 
   private final String httpProxy;
@@ -44,9 +49,9 @@ public class ProxyConfig {
       int proxyPort = proxyUri.getPort();
 
       if (proxyHost == null || proxyPort == -1) {
-        log.warn(
-            "Invalid HTTP_PROXY format: {}. Expected http://host:port",
-            redactCredentials(proxyUrl));
+        LogFields.withTenantMessage(
+                log.atWarn(), NamedValuesText.of(PROXY, redactCredentials(proxyUrl)))
+            .log("Invalid HTTP_PROXY format, expected http://host:port");
         return;
       }
 
@@ -61,14 +66,21 @@ public class ProxyConfig {
 
       ProxySelector.setDefault(createNonProxyAwareSelector(proxyHost, proxyPort));
 
-      log.info("HTTP proxy configured: {}:{}", proxyHost, proxyPort);
+      LogFields.withTenantMessage(
+              log.atInfo(), NamedValuesText.of("host", proxyHost, "port", proxyPort))
+          .log("HTTP proxy configured");
 
     } catch (IllegalArgumentException e) {
-      log.error(
-          "Failed to parse HTTP_PROXY {}: {}",
-          redactCredentials(proxyUrl),
-          e.getClass().getSimpleName());
+      LogFields.withTenantMessage(
+              LogFields.withReason(log.atError(), parseReasonOf(e)),
+              NamedValuesText.of(PROXY, redactCredentials(proxyUrl)))
+          .setCause(ExceptionWithoutInput.standingInFor(e))
+          .log("Failed to parse HTTP_PROXY");
     }
+  }
+
+  private static String parseReasonOf(IllegalArgumentException e) {
+    return e.getCause() instanceof URISyntaxException syntax ? syntax.getReason() : null;
   }
 
   static String redactCredentials(String proxyUrl) {
@@ -124,8 +136,24 @@ public class ProxyConfig {
 
       @Override
       public void connectFailed(URI uri, SocketAddress sa, java.io.IOException ioe) {
-        log.debug("Proxy connection failed for {} via {}", uri, sa, ioe);
+        log.atDebug()
+            .addKeyValue(LogFields.URL_FULL, withoutQuery(uri))
+            .addKeyValue(LogFields.SERVER_ADDRESS, hostAndPortOf(sa))
+            .setCause(ioe)
+            .log("Proxy connection failed");
       }
     };
+  }
+
+  private static String withoutQuery(URI uri) {
+    String text = uri.toString();
+    int queryStart = text.indexOf('?');
+    return queryStart == -1 ? text : text.substring(0, queryStart);
+  }
+
+  private static String hostAndPortOf(SocketAddress address) {
+    return address instanceof InetSocketAddress inet
+        ? inet.getHostString() + ":" + inet.getPort()
+        : String.valueOf(address);
   }
 }

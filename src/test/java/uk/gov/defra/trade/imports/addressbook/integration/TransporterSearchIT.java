@@ -4,11 +4,17 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
+import uk.gov.defra.trade.imports.addressbook.transporter.TransporterController;
 
 class TransporterSearchIT extends IntegrationBase {
 
@@ -22,6 +28,22 @@ class TransporterSearchIT extends IntegrationBase {
         .andExpect(status().isCreated());
     postTransporter(commercialTransporterBody().with("name", "Lough Neagh Livestock Ltd"))
         .andExpect(status().isCreated());
+  }
+
+  @Test
+  void list_shouldLogQPresentTrueAndNotTheSearchText() throws Exception {
+    seedTwoTransporters();
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            TransporterController.class,
+            () -> listTransporters("q", "Highland").andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Listing transporters",
+        Map.of("tenant.message", "page 1, qPresent true"));
   }
 
   @Test

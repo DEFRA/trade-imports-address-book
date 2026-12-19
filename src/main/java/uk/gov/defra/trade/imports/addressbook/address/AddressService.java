@@ -16,6 +16,9 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 
 /** Lists, creates, reads, updates and soft-deletes an organisation's addresses. */
@@ -23,12 +26,10 @@ import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 @Slf4j
 public class AddressService {
 
-  /**
-   * What a caller is told when an address is not theirs, as well as when it does not exist: a
-   * cross-organisation request and an unknown id are deliberately indistinguishable, so the address
-   * book never confirms that another organisation holds a given id.
-   */
-  static final String ADDRESS_NOT_FOUND = "Address not found";
+  static final String ADDRESS_ID = "addressId";
+
+  public static final ResourceKind ADDRESS =
+      new ResourceKind("address", ADDRESS_ID, "Address not found");
 
   private final AddressRepository repository;
   private final AddressMapper addressMapper;
@@ -116,7 +117,8 @@ public class AddressService {
 
     Address saved = repository.save(address);
     addressMetrics.countChange(AddressMetrics.Change.CREATE);
-    log.info("Created address {} in organisation {}", saved.getId(), organisationId);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, saved.getId()))
+        .log("Created address");
     return saved;
   }
 
@@ -159,13 +161,15 @@ public class AddressService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .filter(address -> address.getStatus() != AddressStatus.DELETED)
-            .orElseThrow(() -> NotFoundException.addressNotFound(id, organisationId));
+            .orElseThrow(
+                () -> NotFoundException.notFound(ADDRESS, id, organisationId));
 
     addressMapper.updateEntity(request, existing);
 
     Address saved = repository.save(existing);
     addressMetrics.countChange(AddressMetrics.Change.UPDATE);
-    log.info("Updated address {} in organisation {}", saved.getId(), organisationId);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, saved.getId()))
+        .log("Updated address");
     return saved;
   }
 
@@ -182,16 +186,19 @@ public class AddressService {
     Address existing =
         repository
             .findByIdAndOrganisationId(id, organisationId)
-            .orElseThrow(() -> NotFoundException.addressNotFound(id, organisationId));
+            .orElseThrow(
+                () -> NotFoundException.notFound(ADDRESS, id, organisationId));
 
     if (existing.getStatus() == AddressStatus.DELETED) {
-      log.info("Address {} in organisation {} already deleted, left unchanged", id, organisationId);
+      LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, id))
+          .log("Address already deleted, left unchanged");
       return;
     }
 
     existing.setStatus(AddressStatus.DELETED);
     repository.save(existing);
     addressMetrics.countChange(AddressMetrics.Change.DELETE);
-    log.info("Soft-deleted address {} in organisation {}", existing.getId(), organisationId);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(ADDRESS_ID, existing.getId()))
+        .log("Soft-deleted address");
   }
 }

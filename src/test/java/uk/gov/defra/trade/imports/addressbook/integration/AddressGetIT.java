@@ -4,11 +4,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class AddressGetIT extends IntegrationBase {
 
@@ -60,5 +66,21 @@ class AddressGetIT extends IntegrationBase {
         .andExpect(jsonPath("$.title").value("Resource Not Found"))
         .andExpect(jsonPath("$.status").value(404))
         .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
+  void get_shouldLogTheFetchWithTheAddressId() throws Exception {
+    Address saved = saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class,
+            () -> getAddress(saved.getId()).andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Fetching address",
+        Map.of("tenant.message", "addressId " + saved.getId()));
   }
 }

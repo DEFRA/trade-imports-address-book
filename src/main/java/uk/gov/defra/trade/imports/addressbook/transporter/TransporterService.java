@@ -17,18 +17,19 @@ import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.SearchTerms;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /** Lists, creates, reads, updates and soft-deletes an organisation's transporters. */
 @Service
 @Slf4j
 public class TransporterService {
 
-  /**
-   * What a caller is told when a transporter is not theirs, as well as when it does not exist: a
-   * cross-organisation request and an unknown id are deliberately indistinguishable, so the address
-   * book never confirms that another organisation holds a given id.
-   */
-  static final String TRANSPORTER_NOT_FOUND = "Transporter not found";
+  static final String TRANSPORTER_ID = "transporterId";
+
+  public static final ResourceKind TRANSPORTER =
+      new ResourceKind("transporter", TRANSPORTER_ID, "Transporter not found");
 
   private final TransporterRepository repository;
   private final TransporterMapper transporterMapper;
@@ -123,7 +124,8 @@ public class TransporterService {
     stampExpiry(transporter);
 
     Transporter saved = repository.save(transporter);
-    log.info("Created transporter {}", saved.getId());
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, saved.getId()))
+        .log("Created transporter");
     return saved;
   }
 
@@ -165,12 +167,14 @@ public class TransporterService {
         repository
             .findByIdAndOrganisationId(id, organisationId)
             .filter(transporter -> transporter.getStatus() != TransporterStatus.DELETED)
-            .orElseThrow(() -> NotFoundException.transporterNotFound(id, organisationId));
+            .orElseThrow(
+                () -> NotFoundException.notFound(TRANSPORTER, id, organisationId));
 
     transporterMapper.updateEntity(request, existing);
 
     Transporter saved = repository.save(existing);
-    log.info("Updated transporter {}", saved.getId());
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, saved.getId()))
+        .log("Updated transporter");
     return saved;
   }
 
@@ -187,7 +191,8 @@ public class TransporterService {
     Transporter existing =
         repository
             .findByIdAndOrganisationId(id, organisationId)
-            .orElseThrow(() -> NotFoundException.transporterNotFound(id, organisationId));
+            .orElseThrow(
+                () -> NotFoundException.notFound(TRANSPORTER, id, organisationId));
 
     if (existing.getStatus() == TransporterStatus.DELETED) {
       return;
@@ -195,6 +200,7 @@ public class TransporterService {
 
     existing.setStatus(TransporterStatus.DELETED);
     repository.save(existing);
-    log.info("Soft-deleted transporter {}", existing.getId());
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(TRANSPORTER_ID, existing.getId()))
+        .log("Soft-deleted transporter");
   }
 }

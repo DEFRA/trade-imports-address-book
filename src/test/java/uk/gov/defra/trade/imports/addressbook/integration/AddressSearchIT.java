@@ -6,12 +6,18 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class AddressSearchIT extends IntegrationBase {
 
@@ -24,6 +30,22 @@ class AddressSearchIT extends IntegrationBase {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalItems").value(1))
         .andExpect(jsonPath("$.items[0].id").value(match.getId()));
+  }
+
+  @Test
+  void list_shouldLogQPresentTrueAndNotTheSearchText() throws Exception {
+    saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE).name("Green Farm"));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class,
+            () -> listAddresses("q", "gree").andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Listing addresses",
+        Map.of("tenant.message", "page 1, qPresent true"));
   }
 
   @Test

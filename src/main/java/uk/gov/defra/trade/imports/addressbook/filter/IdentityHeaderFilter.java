@@ -1,5 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.filter;
 
+import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
+import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 
 /**
  * Enforces the trusted-forwarded-header identity contract on every {@code /organisation/**} request.
@@ -37,9 +41,7 @@ import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 public class IdentityHeaderFilter extends OncePerRequestFilter {
 
   public static final String ORGANISATION_ID_HEADER = "Trade-Imports-Organisation-Id";
-  static final String MDC_ORGANISATION_ID = "organisationId";
 
-  private static final String MDC_TRACE_ID = "trace.id";
   private static final String BAD_REQUEST_TYPE =
       "https://api.cdp.defra.cloud/problems/bad-request";
   private static final String NOT_FOUND_TYPE = "https://api.cdp.defra.cloud/problems/not-found";
@@ -66,34 +68,38 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     String organisationId = request.getHeader(ORGANISATION_ID_HEADER);
     if (isBlank(organisationId)) {
       String detail = "Missing required header " + ORGANISATION_ID_HEADER;
-      reject(response, HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad Request", detail, detail);
+      refuseBadHeader(
+          response,
+          HttpStatus.BAD_REQUEST,
+          BAD_REQUEST_TYPE,
+          "Bad Request",
+          detail,
+          "organisation-header-missing");
       return;
     }
     if (!ORGANISATION_ID_VALUE.matcher(organisationId).matches()) {
       String detail = "Invalid " + ORGANISATION_ID_HEADER;
-      reject(response, HttpStatus.BAD_REQUEST, BAD_REQUEST_TYPE, "Bad Request", detail, detail);
+      refuseBadHeader(
+          response,
+          HttpStatus.BAD_REQUEST,
+          BAD_REQUEST_TYPE,
+          "Bad Request",
+          detail,
+          "organisation-header-malformed");
       return;
     }
 
     String pathOrgId = extractPathOrganisationId(organisationRequestPath(request));
     if (pathOrgId != null && !organisationId.equals(pathOrgId)) {
-      NotFoundException refusal =
-          NotFoundException.organisationMismatch(pathOrgId, organisationId, "Resource not found");
-      reject(
-          response,
-          HttpStatus.NOT_FOUND,
-          NOT_FOUND_TYPE,
-          "Resource Not Found",
-          refusal.detail(),
-          refusal.getMessage());
+      refuseOrganisationMismatch(response, organisationId, pathOrgId);
       return;
     }
 
     try {
-      MDC.put(MDC_ORGANISATION_ID, organisationId);
+      MDC.put(LogFields.TENANT_ID, organisationId);
       chain.doFilter(request, response);
     } finally {
-      MDC.remove(MDC_ORGANISATION_ID);
+      MDC.remove(LogFields.TENANT_ID);
     }
   }
 
@@ -126,7 +132,7 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
     return path != null && path.startsWith("/organisation/");
   }
 
-  private void reject(
+  private void refuseBadHeader(
       HttpServletResponse response,
       HttpStatus status,
       String type,
@@ -134,8 +140,31 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
       String detail,
       String reason)
       throws IOException {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Rejected /organisation request: {} (trace: {})", reason, traceId);
+    log.atWarn().addKeyValue(LogFields.EVENT_REASON, reason).log("Refused request");
+    refuse(response, status, type, title, detail);
+  }
+
+  private void refuseOrganisationMismatch(
+      HttpServletResponse response, String organisationId, String pathOrganisationId)
+      throws IOException {
+    NotFoundException refusal =
+        NotFoundException.organisationMismatch(
+            new ResourceKind("organisation", null, "Resource not found"),
+            null,
+            pathOrganisationId,
+            organisationId);
+    refusal.logRefusal(log.atWarn().addKeyValue(LogFields.TENANT_ID, organisationId));
+    refuse(response, HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource Not Found", refusal.detail());
+  }
+
+  private void refuse(
+      HttpServletResponse response,
+      HttpStatus status,
+      String type,
+      String title,
+      String detail)
+      throws IOException {
+    String traceId = MDC.get(TRACE_ID);
 
     Problem problem = new Problem(type, title, status.value(), detail, traceId);
 
