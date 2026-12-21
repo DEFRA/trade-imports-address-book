@@ -33,7 +33,7 @@ class AddressSearchIT extends IntegrationBase {
   }
 
   @Test
-  void list_shouldLogQPresentTrueAndNotTheSearchText() throws Exception {
+  void list_shouldLogQPresentTrueAndNotTheSearchText() {
     saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE).name("Green Farm"));
 
     List<ILoggingEvent> lines =

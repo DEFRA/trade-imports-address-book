@@ -295,7 +295,7 @@ class AddressCrudIT extends IntegrationBase {
   }
 
   @Test
-  void post_shouldLogTheCreateUnderAFixedMessage() throws Exception {
+  void post_shouldLogTheCreateUnderAFixedMessage() {
     List<ILoggingEvent> lines =
         CapturedLogs.loggedBy(
             AddressController.class, () -> postAddress(addressBody()).andExpect(status().isCreated()));

@@ -236,7 +236,7 @@ class AddressUpdateIT extends IntegrationBase {
   }
 
   @Test
-  void put_shouldLogTheReplaceWithTheAddressId() throws Exception {
+  void put_shouldLogTheReplaceWithTheAddressId() {
     Address saved = saveActiveAddressWithRolesAndOptionals();
 
     List<ILoggingEvent> lines =

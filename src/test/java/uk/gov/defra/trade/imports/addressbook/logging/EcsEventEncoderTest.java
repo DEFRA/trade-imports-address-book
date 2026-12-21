@@ -40,7 +40,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNestEventKeyValuePairs_withAnIntegralDuration() throws IOException {
+  void encode_shouldNestEventKeyValuePairs_withAnIntegralDuration() {
     ILoggingEvent event =
         logged(
             () ->
@@ -63,7 +63,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepTheThrowablesErrorFields_withTheEventObject() throws IOException {
+  void encode_shouldKeepTheThrowablesErrorFields_withTheEventObject() {
     ILoggingEvent event =
         logged(
             () ->
@@ -81,7 +81,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteOnlyTheErrorKeyValuePairsAsTopLevelFields() throws IOException {
+  void encode_shouldWriteOnlyTheErrorKeyValuePairsAsTopLevelFields() {
     ILoggingEvent event =
         logged(
             () ->
@@ -100,8 +100,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNestTheMdcEntriesAndKeyValuePairsWithAMappedPrefix_andShareOneObjectPerFirstSegment()
-      throws IOException {
+  void encode_shouldNestTheMdcEntriesAndKeyValuePairsWithAMappedPrefix_andShareOneObjectPerFirstSegment() {
     MDC.put(TRACE_ID, "trace-from-the-caller");
     MDC.put(TENANT_ID, "5900001");
     MDC.put(HTTP_REQUEST_METHOD, "GET");
@@ -131,7 +130,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNestTheServerAddressAndTheFullUrl() throws IOException {
+  void encode_shouldNestTheServerAddressAndTheFullUrl() {
     ILoggingEvent event =
         logged(
             () ->
@@ -148,7 +147,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat() throws IOException {
+  void encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat() {
     JsonNode line = encode(logged(() -> log.info("Started")));
 
     assertThat(line.path("log").path("logger").asText()).isEqualTo(EcsEventEncoderTest.class.getName());
@@ -158,14 +157,14 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteTheLogLevelFlat() throws IOException {
+  void encode_shouldWriteTheLogLevelFlat() {
     JsonNode line = encode(logged(() -> log.info("Started")));
 
     assertThat(line.path("log.level").asText()).isEqualTo("INFO");
   }
 
   @Test
-  void encode_shouldNestTheErrorCode() throws IOException {
+  void encode_shouldNestTheErrorCode() {
     ILoggingEvent event =
         logged(() -> log.atWarn().addKeyValue("error.code", "E1").log("External call failed"));
 
@@ -176,7 +175,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey() throws IOException {
+  void encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey() {
     ILoggingEvent event =
         logged(() -> log.atInfo().addKeyValue("foo", "x").log("Unmapped pair"));
 
@@ -187,8 +186,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNotWriteAnErrorKeyValuePairOutsideTheErrorKeysItWrites_andWarnNamingTheKey()
-      throws IOException {
+  void encode_shouldNotWriteAnErrorKeyValuePairOutsideTheErrorKeysItWrites_andWarnNamingTheKey() {
     ILoggingEvent event =
         logged(() -> log.atWarn().addKeyValue("error.id", "E-1").log("External call failed"));
 
@@ -200,8 +198,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteTheThrowablesErrorMessageOnce_whenAnErrorMessageKeyValuePairIsAlsoGiven()
-      throws IOException {
+  void encode_shouldWriteTheThrowablesErrorMessageOnce_whenAnErrorMessageKeyValuePairIsAlsoGiven() {
     ILoggingEvent event =
         logged(
             () ->
@@ -217,8 +214,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldNotWriteAnErrorKeyValuePair_andWarnNamingTheKey_whenTheLineCarriesAThrowable()
-      throws IOException {
+  void encode_shouldNotWriteAnErrorKeyValuePair_andWarnNamingTheKey_whenTheLineCarriesAThrowable() {
     ILoggingEvent event =
         logged(
             () ->
@@ -237,8 +233,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepTheFirstValue_andWarnNamingTheKey_whenANestedKeyIsGivenTwice()
-      throws IOException {
+  void encode_shouldKeepTheFirstValue_andWarnNamingTheKey_whenANestedKeyIsGivenTwice() {
     ILoggingEvent event =
         logged(
             () ->
@@ -255,7 +250,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt() throws IOException {
+  void encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt() {
     ILoggingEvent event =
         logged(
             () ->
@@ -272,7 +267,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt() throws IOException {
+  void encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt() {
     ILoggingEvent event =
         logged(
             () ->
@@ -289,7 +284,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepAnMdcEntryWithAnotherPrefixFlat() throws IOException {
+  void encode_shouldKeepAnMdcEntryWithAnotherPrefixFlat() {
     MDC.put("service.version", "1.2.3");
 
     JsonNode line = encode(logged(() -> log.info("Started")));
@@ -298,7 +293,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldEscapeStringValues() throws IOException {
+  void encode_shouldEscapeStringValues() {
     ILoggingEvent event =
         logged(() -> log.atInfo().addKeyValue("event.action", "say \"hi\" \\ there").log("Hi"));
 
@@ -308,7 +303,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteAJsonNull_whenAnEventValueIsNull() throws IOException {
+  void encode_shouldWriteAJsonNull_whenAnEventValueIsNull() {
     ILoggingEvent event =
         logged(() -> log.atInfo().addKeyValue("event.outcome", (Object) null).log("No outcome"));
 
@@ -318,7 +313,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteANonFiniteNumberAsAString() throws IOException {
+  void encode_shouldWriteANonFiniteNumberAsAString() {
     ILoggingEvent event =
         logged(
             () ->
@@ -334,7 +329,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldWriteTheDatasetInsideTheEventObject_andNoFlatEventField() throws IOException {
+  void encode_shouldWriteTheDatasetInsideTheEventObject_andNoFlatEventField() {
     ILoggingEvent event =
         logged(() -> log.atInfo().addKeyValue("event.outcome", "success").log("Done"));
 
@@ -346,8 +341,7 @@ class EcsEventEncoderTest {
   }
 
   @Test
-  void encode_shouldKeepTheServiceNameAsTheDataset_andWarn_whenACallerGivesOne()
-      throws IOException {
+  void encode_shouldKeepTheServiceNameAsTheDataset_andWarn_whenACallerGivesOne() {
     ILoggingEvent event =
         logged(
             () ->

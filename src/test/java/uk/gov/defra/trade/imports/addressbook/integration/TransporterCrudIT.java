@@ -118,7 +118,7 @@ class TransporterCrudIT extends IntegrationBase {
   }
 
   @Test
-  void post_shouldLogTheCreateUnderAFixedMessage() throws Exception {
+  void post_shouldLogTheCreateUnderAFixedMessage() {
     List<ILoggingEvent> lines =
         CapturedLogs.loggedBy(
             TransporterController.class,
@@ -161,7 +161,7 @@ class TransporterCrudIT extends IntegrationBase {
   }
 
   @Test
-  void list_shouldLogTheListWithQPresentFalse() throws Exception {
+  void list_shouldLogTheListWithQPresentFalse() {
     List<ILoggingEvent> lines =
         CapturedLogs.loggedBy(
             TransporterController.class, () -> listTransporters().andExpect(status().isOk()));

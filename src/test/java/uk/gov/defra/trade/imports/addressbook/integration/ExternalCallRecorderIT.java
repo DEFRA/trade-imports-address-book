@@ -75,8 +75,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   }
 
   @Test
-  void theConsoleWritesAFailedCallLineWithTheErrorTypeAndMessage()
-      throws Exception {
+  void theConsoleWritesAFailedCallLineWithTheErrorTypeAndMessage() {
     CapturedConsole console = captureSystemOut();
     try (console) {
       assertThatExceptionOfType(DataAccessException.class)

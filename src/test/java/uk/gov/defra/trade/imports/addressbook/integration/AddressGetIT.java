@@ -69,7 +69,7 @@ class AddressGetIT extends IntegrationBase {
   }
 
   @Test
-  void get_shouldLogTheFetchWithTheAddressId() throws Exception {
+  void get_shouldLogTheFetchWithTheAddressId() {
     Address saved = saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE));
 
     List<ILoggingEvent> lines =

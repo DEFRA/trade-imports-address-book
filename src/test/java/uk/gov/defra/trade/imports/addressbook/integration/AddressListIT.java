@@ -317,7 +317,7 @@ class AddressListIT extends IntegrationBase {
   }
 
   @Test
-  void list_shouldLogTheListWithQPresentFalse() throws Exception {
+  void list_shouldLogTheListWithQPresentFalse() {
     List<ILoggingEvent> lines =
         CapturedLogs.loggedBy(
             AddressController.class, () -> listAddresses().andExpect(status().isOk()));

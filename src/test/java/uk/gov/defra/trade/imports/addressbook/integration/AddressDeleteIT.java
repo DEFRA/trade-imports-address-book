@@ -147,7 +147,7 @@ class AddressDeleteIT extends IntegrationBase {
   }
 
   @Test
-  void delete_shouldLogTheDeleteWithTheAddressId() throws Exception {
+  void delete_shouldLogTheDeleteWithTheAddressId() {
     Address saved = saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE));
 
     List<ILoggingEvent> lines =
