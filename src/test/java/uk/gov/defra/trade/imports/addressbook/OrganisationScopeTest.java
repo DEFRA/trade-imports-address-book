@@ -1,53 +1,39 @@
 package uk.gov.defra.trade.imports.addressbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertRefusalLogged;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.addressbook.address.AddressService;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
-import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 
 class OrganisationScopeTest {
 
-  private static final String NOT_FOUND_MESSAGE = "Address not found";
-
   @Test
-  void authorise_allowsAMatchingOrganisationSilently() {
-    List<ILoggingEvent> events =
-        CapturedLogs.loggedBy(
-            OrganisationScope.class,
-            () -> OrganisationScope.authorise("address", "abc", "org-1", "org-1", NOT_FOUND_MESSAGE));
-
-    assertThat(events).isEmpty();
+  void authorise_allowsAMatchingOrganisation() {
+    assertThatNoException()
+        .isThrownBy(
+            () -> OrganisationScope.authorise(AddressService.ADDRESS, "abc", "org-1", "org-1"));
   }
 
   @Test
-  void authorise_refusesAMismatchedOrganisationLoggingOneWarnWithBothOrganisationIds() {
-    List<ILoggingEvent> events =
-        CapturedLogs.loggedBy(
-            OrganisationScope.class,
-            () ->
-                assertThatExceptionOfType(NotFoundException.class)
-                    .isThrownBy(
-                        () ->
-                            OrganisationScope.authorise(
-                                "address", "abc", "org-1", "org-2", NOT_FOUND_MESSAGE))
-                    .satisfies(
-                        refusal -> assertThat(refusal.detail()).isEqualTo(NOT_FOUND_MESSAGE)));
+  void authorise_refusesAMismatchedOrganisationWithANotFoundThatLogsTheResourceAndThePathOrganisation() {
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class,
+            () -> OrganisationScope.authorise(AddressService.ADDRESS, "abc", "org-1", "org-2"));
 
-    assertThat(events)
-        .singleElement()
-        .satisfies(
-            event -> {
-              assertThat(event.getLevel()).isEqualTo(Level.WARN);
-              assertThat(event.getFormattedMessage())
-                  .contains("address")
-                  .contains("abc")
-                  .contains("org-1")
-                  .contains("org-2");
-            });
+    assertThat(refusal.detail()).isEqualTo("Address not found");
+    assertThat(refusal.getMessage()).contains("org-1").contains("org-2");
+    assertRefusalLogged(
+        refusal,
+        Map.of(
+            LogFields.EVENT_REASON, "organisation-mismatch",
+            LogFields.TENANT_MESSAGE,
+                "resourceType address, addressId abc, pathOrganisationId org-1"));
   }
 }

@@ -9,8 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,9 +21,11 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRepository;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 @MockitoSpyBean(types = AddressRepository.class)
 class AddressUpdateIT extends IntegrationBase {
@@ -228,5 +233,21 @@ class AddressUpdateIT extends IntegrationBase {
 
     assertThatThrownBy(() -> addressRepository.save(stale))
         .isInstanceOf(OptimisticLockingFailureException.class);
+  }
+
+  @Test
+  void put_shouldLogTheReplaceWithTheAddressId() {
+    Address saved = saveActiveAddressWithRolesAndOptionals();
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class,
+            () -> putAddress(saved.getId(), addressBody()).andExpect(status().isOk()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Replacing address",
+        Map.of("tenant.message", "addressId " + saved.getId()));
   }
 }

@@ -14,6 +14,8 @@ import javax.net.ssl.X509TrustManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 /**
  * Configures SSL/TLS for the Trade Imports Address Book.
@@ -49,14 +51,14 @@ public class TrustStoreConfiguration {
       sslContext.init(null, new TrustManager[] {combinedTrustManager}, new SecureRandom());
 
       int customCertCount = cert == null ? 0 : 1;
-      log.info(
-          "Custom SSL context initialized successfully with {} custom certificate(s)",
-          customCertCount);
+      LogFields.withTenantMessage(
+              log.atInfo(), NamedValuesText.of("customCertificates", customCertCount))
+          .log("Custom SSL context initialized");
 
       return sslContext;
 
     } catch (GeneralSecurityException | IOException e) {
-      log.error("Failed to initialize custom SSL context: {}", e.getMessage(), e);
+      log.error("Failed to initialize custom SSL context", e);
       throw new IllegalStateException("Cannot initialize SSL context", e);
     }
   }
@@ -82,9 +84,11 @@ public class TrustStoreConfiguration {
 
     KeyStore customKeyStore = KeyStore.getInstance(KeyStore.getDefaultType());
     customKeyStore.load(null, null);
-    customKeyStore.setCertificateEntry("TRUSTSTORE_CDP_ROOT_CA", cert);
+    String certificateAlias = "TRUSTSTORE_CDP_ROOT_CA";
+    customKeyStore.setCertificateEntry(certificateAlias, cert);
 
-    log.debug("Added certificate to custom trust store: TRUSTSTORE_CDP_ROOT_CA");
+    LogFields.withTenantMessage(log.atDebug(), NamedValuesText.of("certificateAlias", certificateAlias))
+        .log("Added certificate to custom trust store");
 
     TrustManagerFactory customTmf =
         TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());

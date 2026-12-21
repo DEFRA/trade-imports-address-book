@@ -2,20 +2,24 @@ package uk.gov.defra.trade.imports.addressbook.transporter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.addressbook.PageTestSupport.pageOf;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.STORED_TRANSPORTER_ID;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.storedTransporter;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.validCommercialRequest;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +33,8 @@ import org.springframework.data.domain.Sort;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.BadRequestException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 @ExtendWith(MockitoExtension.class)
 class TransporterServiceTest {
@@ -52,13 +58,7 @@ class TransporterServiceTest {
 
   @Test
   void create_setsTheGivenOrganisationIdAndActiveStatus() {
-    when(repository.save(any(Transporter.class)))
-        .thenAnswer(
-            invocation -> {
-              Transporter saved = invocation.getArgument(0);
-              saved.setId(STORED_TRANSPORTER_ID);
-              return saved;
-            });
+    givenSaveAssignsTheStoredId();
 
     Transporter created = service.create(validCommercialRequest().build(), ORG);
 
@@ -69,12 +69,11 @@ class TransporterServiceTest {
 
   @Test
   void create_neverSetsServerFieldsFromTheRequest() {
-    ArgumentCaptor<Transporter> captor = ArgumentCaptor.forClass(Transporter.class);
-    when(repository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    ArgumentCaptor<Transporter> saved = givenSaveReturnsWhatItIsGiven();
 
     service.create(validCommercialRequest().build(), ORG);
 
-    Transporter persisted = captor.getValue();
+    Transporter persisted = saved.getValue();
     assertThat(persisted.getId()).isNull();
     assertThat(persisted.getCreatedAt()).isNull();
     assertThat(persisted.getModifiedAt()).isNull();
@@ -82,26 +81,21 @@ class TransporterServiceTest {
 
   @Test
   void get_returnsTheTransporterForTheOwningOrganisation() {
-    Transporter stored = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(stored));
+    Transporter stored = givenAStoredActiveTransporter();
 
     assertThat(service.get(STORED_TRANSPORTER_ID, ORG)).contains(stored);
   }
 
   @Test
   void get_forAnotherOrganisationsIdReturnsEmpty() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor("org-other");
 
     assertThat(service.get(STORED_TRANSPORTER_ID, "org-other")).isEmpty();
   }
 
   @Test
   void update_ofADeletedTransporterThrowsNotFound() {
-    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(tombstone));
+    givenAStoredDeletedTombstone();
     TransporterRequest request = validCommercialRequest().build();
 
     assertThatExceptionOfType(NotFoundException.class)
@@ -110,8 +104,7 @@ class TransporterServiceTest {
 
   @Test
   void update_ofAnotherOrganisationsIdThrowsNotFound() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+    givenNoStoredTransporterFor("org-other");
     TransporterRequest request = validCommercialRequest().build();
 
     assertThatExceptionOfType(NotFoundException.class)
@@ -119,23 +112,94 @@ class TransporterServiceTest {
   }
 
   @Test
+  void update_refusesAnUnknownTransporterWithTheTransporterNotFoundDetailAndItsIdAsTransporterId() {
+    givenNoStoredTransporterFor(ORG);
+    TransporterRequest request = validCommercialRequest().build();
+
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class, () -> service.update(STORED_TRANSPORTER_ID, request, ORG));
+
+    assertRefusedAsAnUnknownTransporter(refusal);
+  }
+
+  @Test
+  void delete_refusesAnUnknownTransporterWithTheTransporterNotFoundDetailAndItsIdAsTransporterId() {
+    givenNoStoredTransporterFor(ORG);
+
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class, () -> service.delete(STORED_TRANSPORTER_ID, ORG));
+
+    assertRefusedAsAnUnknownTransporter(refusal);
+  }
+
+  private static void assertRefusedAsAnUnknownTransporter(NotFoundException refusal) {
+    assertThat(refusal.detail()).isEqualTo("Transporter not found");
+    CapturedLogs.assertRefusalLogged(
+        refusal,
+        Map.of(
+            LogFields.TENANT_MESSAGE,
+            "resourceType transporter, transporterId " + STORED_TRANSPORTER_ID));
+  }
+
+  @Test
   void delete_flipsAnActiveTransporterToADeletedTombstone() {
-    Transporter existing = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(existing));
-    ArgumentCaptor<Transporter> captor = ArgumentCaptor.forClass(Transporter.class);
-    when(repository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    givenAStoredActiveTransporter();
+    ArgumentCaptor<Transporter> saved = givenSaveReturnsWhatItIsGiven();
 
     service.delete(STORED_TRANSPORTER_ID, ORG);
 
-    assertThat(captor.getValue().getStatus()).isEqualTo(TransporterStatus.DELETED);
+    assertThat(saved.getValue().getStatus()).isEqualTo(TransporterStatus.DELETED);
+  }
+
+  @Test
+  void create_logsTheNewTransporterId() {
+    givenSaveAssignsTheStoredId();
+    TransporterRequest request = validCommercialRequest().build();
+
+    List<ILoggingEvent> events =
+        loggedBy(TransporterService.class, () -> service.create(request, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Created transporter", "transporterId " + STORED_TRANSPORTER_ID));
+  }
+
+  @Test
+  void update_logsTheTransporterId() {
+    givenAStoredActiveTransporter();
+    givenSaveReturnsWhatItIsGiven();
+    TransporterRequest request = validCommercialRequest().build();
+
+    List<ILoggingEvent> events =
+        loggedBy(
+            TransporterService.class, () -> service.update(STORED_TRANSPORTER_ID, request, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Updated transporter", "transporterId " + STORED_TRANSPORTER_ID));
+  }
+
+  @Test
+  void delete_ofAnActiveTransporterLogsTheTransporterId() {
+    givenAStoredActiveTransporter();
+    givenSaveReturnsWhatItIsGiven();
+
+    List<ILoggingEvent> events =
+        loggedBy(TransporterService.class, () -> service.delete(STORED_TRANSPORTER_ID, ORG));
+
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Soft-deleted transporter", "transporterId " + STORED_TRANSPORTER_ID));
   }
 
   @Test
   void delete_isIdempotentForAnAlreadyDeletedTombstone() {
-    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
-        .thenReturn(Optional.of(tombstone));
+    givenAStoredDeletedTombstone();
 
     service.delete(STORED_TRANSPORTER_ID, ORG);
 
@@ -143,9 +207,8 @@ class TransporterServiceTest {
   }
 
   @Test
-  void delete_ofAnUnknownOrAnotherOrganisationsIdThrowsNotFound() {
-    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, "org-other"))
-        .thenReturn(Optional.empty());
+  void delete_ofAnotherOrganisationsIdThrowsNotFound() {
+    givenNoStoredTransporterFor("org-other");
 
     assertThatExceptionOfType(NotFoundException.class)
         .isThrownBy(() -> service.delete(STORED_TRANSPORTER_ID, "org-other"));
@@ -175,6 +238,40 @@ class TransporterServiceTest {
     assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);
     assertThat(pageableCaptor.getValue().getSort())
         .isEqualTo(Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
+  }
+
+  private void givenSaveAssignsTheStoredId() {
+    when(repository.save(any(Transporter.class)))
+        .thenAnswer(
+            invocation -> {
+              Transporter saved = invocation.getArgument(0);
+              saved.setId(STORED_TRANSPORTER_ID);
+              return saved;
+            });
+  }
+
+  private ArgumentCaptor<Transporter> givenSaveReturnsWhatItIsGiven() {
+    ArgumentCaptor<Transporter> saved = ArgumentCaptor.forClass(Transporter.class);
+    when(repository.save(saved.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+    return saved;
+  }
+
+  private void givenNoStoredTransporterFor(String organisationId) {
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, organisationId))
+        .thenReturn(Optional.empty());
+  }
+
+  private void givenAStoredDeletedTombstone() {
+    Transporter tombstone = storedTransporter(ORG, TransporterStatus.DELETED).build();
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(tombstone));
+  }
+
+  private Transporter givenAStoredActiveTransporter() {
+    Transporter stored = storedTransporter(ORG, TransporterStatus.ACTIVE).build();
+    when(repository.findByIdAndOrganisationId(STORED_TRANSPORTER_ID, ORG))
+        .thenReturn(Optional.of(stored));
+    return stored;
   }
 
   private TransporterListCriteria criteriaPassedFor(RequestedTransporterListFilters filters) {

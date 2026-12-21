@@ -1,10 +1,13 @@
 package uk.gov.defra.trade.imports.addressbook.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.dimensionSetsOf;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.namespaceOf;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.unitOf;
 
+import ch.qos.logback.classic.Level;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
@@ -19,10 +22,13 @@ import io.micrometer.core.instrument.binder.BaseUnits;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import software.amazon.cloudwatchlogs.emf.exception.InvalidDimensionException;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 class EmfMeterRegistryTest {
 
@@ -167,6 +173,21 @@ class EmfMeterRegistryTest {
 
     assertThat(emf.documentsFor("bad.dimension")).isEmpty();
     assertThat(emf.documentsFor("service.create.time")).hasSize(1);
+  }
+
+  @Test
+  void publish_shouldLogTheMeterNameAndTheCause_whenItCannotBePublished() {
+    Counter counter = Counter.builder("bad.dimension").tag("action", " ").register(registry);
+    counter.increment();
+    clock.add(STEP);
+
+    assertOneLineWithFieldsAndCause(
+        loggedBy(EmfMeterRegistry.class, Level.WARN, registry::publish),
+        Level.WARN,
+        "Could not publish meter",
+        Map.of("tenant.message", NamedValuesText.of("meter", counter.getId().getName())),
+        InvalidDimensionException.class,
+        "Dimension value cannot be empty");
   }
 
   @Test

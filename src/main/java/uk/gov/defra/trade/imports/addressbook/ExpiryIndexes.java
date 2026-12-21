@@ -3,6 +3,8 @@ package uk.gov.defra.trade.imports.addressbook;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
+import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -53,6 +55,9 @@ public class ExpiryIndexes {
         .indexOps(documentType)
         .createIndex(
             new Index().on("expireAt", Sort.Direction.ASC).expire(Duration.ZERO).named(indexName));
-    log.info("Expiry TTL index {} is in place on {}", indexName, documentType.getSimpleName());
+    LogFields.withTenantMessage(
+            log.atInfo(),
+            NamedValuesText.of("index", indexName, "documentType", documentType.getSimpleName()))
+        .log("Expiry TTL index is in place");
   }
 }

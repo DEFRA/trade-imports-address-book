@@ -3,8 +3,10 @@ package uk.gov.defra.trade.imports.addressbook.configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.aop.CountedAspect;
@@ -13,6 +15,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +28,8 @@ import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.convert.ConversionService;
+import software.amazon.cloudwatchlogs.emf.config.EnvironmentConfigurationProvider;
+import software.amazon.cloudwatchlogs.emf.environment.Environments;
 import uk.gov.defra.trade.imports.addressbook.metrics.EmfMeterRegistry;
 
 @ExtendWith(MockitoExtension.class)
@@ -92,7 +97,6 @@ class MetricsConfigTest {
 
   @Test
   void timedAspect_recordsTimedMetricWhenIntercepted() throws Throwable {
-    // Given
     TimedAspect timedAspect = metricsConfig.timedAspect(meterRegistry);
     ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
     MethodSignature signature = mock(MethodSignature.class);
@@ -101,20 +105,66 @@ class MetricsConfigTest {
     when(signature.getMethod()).thenReturn(method);
     when(joinPoint.proceed()).thenReturn("done");
 
-    // When
     timedAspect.timedMethod(joinPoint);
 
-    // Then
     assertThat(meterRegistry.find("test.timed.operation").timer()).isNotNull();
   }
 
   @Test
   void countedAspect_isCreatedWithTheSuppliedRegistry() {
-    // When
     CountedAspect result = metricsConfig.countedAspect(meterRegistry);
 
-    // Then
     assertThat(result).isNotNull();
+  }
+
+  @Test
+  void emfMeterRegistry_shouldBeCreatedAndLogItsNamespaceAndStep_whenEmfIsEnabledWithNoEnvironment() {
+    List<ILoggingEvent> logged =
+        loggedBy(
+            MetricsConfig.class,
+            Level.INFO,
+            () ->
+                contextRunner
+                    .withPropertyValues("aws.emf.enabled=true")
+                    .run(context -> assertThat(context).hasSingleBean(EmfMeterRegistry.class)));
+
+    assertOneLineWithFields(
+        logged,
+        Level.INFO,
+        "Publishing metrics to CloudWatch",
+        Map.of("tenant.message", "namespace test-namespace, step PT1M"));
+  }
+
+  @Test
+  void emfMeterRegistry_shouldOverrideTheEmfEnvironmentAndSaySo_whenAnEnvironmentIsNamed() {
+    Environments restoreTo = EnvironmentConfigurationProvider.getConfig().getEnvironmentOverride();
+    try {
+      List<ILoggingEvent> logged =
+          loggedBy(
+              MetricsConfig.class,
+              Level.INFO,
+              () ->
+                  contextRunner
+                      .withPropertyValues("aws.emf.enabled=true", "aws.emf.environment=Local")
+                      .run(
+                          context ->
+                              assertThat(context).hasSingleBean(EmfMeterRegistry.class)));
+
+      assertOneLineWithFields(
+          logged.stream()
+              .filter(
+                  event ->
+                      event.getFormattedMessage()
+                          .equals("Writing metrics to the EMF environment"))
+              .toList(),
+          Level.INFO,
+          "Writing metrics to the EMF environment",
+          Map.of("tenant.message", "environment Local"));
+      assertThat(EnvironmentConfigurationProvider.getConfig().getEnvironmentOverride())
+          .isEqualTo(Environments.Local);
+    } finally {
+      EnvironmentConfigurationProvider.getConfig().setEnvironmentOverride(restoreTo);
+    }
   }
 
   private static void runWithNoArguments(ApplicationRunner runner) {

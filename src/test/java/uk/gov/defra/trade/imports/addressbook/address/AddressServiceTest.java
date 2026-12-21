@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.addressbook.address;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static uk.gov.defra.trade.imports.addressbook.ListPaging.DEFAULT_PAGE_SIZE;
 import static uk.gov.defra.trade.imports.addressbook.PageTestSupport.pageOf;
 import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.NO_TTL;
@@ -27,6 +28,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,12 +39,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mapstruct.factory.Mappers;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import uk.gov.defra.trade.imports.addressbook.configuration.AddressTtlConfig;
 import uk.gov.defra.trade.imports.addressbook.exceptions.BadRequestException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.metrics.AddressMetrics;
 
 @ExtendWith(MockitoExtension.class)
@@ -98,7 +102,7 @@ class AddressServiceTest {
   }
 
   @Test
-  void create_logsTheNewAddressIdAndOrganisationId() {
+  void create_logsTheNewAddressId() {
     when(repository.save(any(Address.class)))
         .thenAnswer(
             invocation -> {
@@ -111,9 +115,9 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.create(request, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Created address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine("Created address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -317,7 +321,39 @@ class AddressServiceTest {
   }
 
   @Test
-  void update_logsTheAddressIdAndOrganisationId() {
+  void update_refusesAnUnknownAddressWithTheAddressNotFoundDetailAndItsIdAsAddressId() {
+    when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
+        .thenReturn(Optional.empty());
+    AddressRequest request = replacementRequest().build();
+
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class, () -> service.update(STORED_ADDRESS_ID, request, ORG));
+
+    assertRefusedAsAnUnknownAddress(refusal);
+  }
+
+  @Test
+  void delete_refusesAnUnknownAddressWithTheAddressNotFoundDetailAndItsIdAsAddressId() {
+    when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
+        .thenReturn(Optional.empty());
+
+    NotFoundException refusal =
+        catchThrowableOfType(
+            NotFoundException.class, () -> service.delete(STORED_ADDRESS_ID, ORG));
+
+    assertRefusedAsAnUnknownAddress(refusal);
+  }
+
+  private static void assertRefusedAsAnUnknownAddress(NotFoundException refusal) {
+    assertThat(refusal.detail()).isEqualTo("Address not found");
+    CapturedLogs.assertRefusalLogged(
+        refusal,
+        Map.of(LogFields.TENANT_MESSAGE, "resourceType address, addressId " + STORED_ADDRESS_ID));
+  }
+
+  @Test
+  void update_logsTheAddressId() {
     when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
         .thenReturn(Optional.of(storedAddress(ORG, AddressStatus.ACTIVE).build()));
     when(repository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -326,13 +362,13 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.update(STORED_ADDRESS_ID, request, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Updated address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine("Updated address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
-  void delete_ofAnActiveAddressLogsTheAddressIdAndOrganisationId() {
+  void delete_ofAnActiveAddressLogsTheAddressId() {
     when(repository.findByIdAndOrganisationId(STORED_ADDRESS_ID, ORG))
         .thenReturn(Optional.of(storedAddress(ORG, AddressStatus.ACTIVE).build()));
     when(repository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -340,9 +376,10 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.delete(STORED_ADDRESS_ID, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("Soft-deleted address " + STORED_ADDRESS_ID + " in organisation " + ORG);
+    assertThat(CapturedLogs.loggedLinesOf(events))
+        .containsExactly(
+            new CapturedLogs.LoggedLine(
+                "Soft-deleted address", "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test
@@ -353,14 +390,11 @@ class AddressServiceTest {
     List<ILoggingEvent> events =
         loggedBy(AddressService.class, () -> service.delete(STORED_ADDRESS_ID, ORG));
 
-    assertThat(events)
-        .extracting(ILoggingEvent::getFormattedMessage)
+    assertThat(CapturedLogs.loggedLinesOf(events))
         .containsExactly(
-            "Address "
-                + STORED_ADDRESS_ID
-                + " in organisation "
-                + ORG
-                + " already deleted, left unchanged");
+            new CapturedLogs.LoggedLine(
+                "Address already deleted, left unchanged",
+                "addressId " + STORED_ADDRESS_ID));
   }
 
   @Test

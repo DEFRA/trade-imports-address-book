@@ -2,16 +2,21 @@ package uk.gov.defra.trade.imports.addressbook.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class ProxyConfigTest {
@@ -72,7 +77,7 @@ class ProxyConfigTest {
         "proxy-user:s3cret-password@proxy.example:3128",
         "http://proxy-user:s3cret@password@proxy.example:3128"
       })
-  void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithoutCredentialsOrThrowable(
+  void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithNoPartOfTheUserInfoInTheLine(
       String proxyUrl) {
     ProxyConfig config = new ProxyConfig(proxyUrl);
 
@@ -83,12 +88,103 @@ class ProxyConfigTest {
         .isNotEmpty()
         .allSatisfy(
             event -> {
-              assertThat(event.getFormattedMessage())
+              assertThat(String.valueOf(CapturedLogs.keyValues(event).get("tenant.message")))
                   .contains("***@")
                   .doesNotContain("proxy-user")
                   .doesNotContain("password");
-              assertThat(event.getThrowableProxy()).isNull();
+              assertThat(event.getFormattedMessage())
+                  .doesNotContain("proxy-user")
+                  .doesNotContain("password");
+              assertThat(CapturedLogs.asWrittenByEcsEncoder(event).toString())
+                  .doesNotContain("proxy-user")
+                  .doesNotContain("password")
+                  .doesNotContain("s3cret");
             });
+  }
+
+  @Test
+  void configureProxy_unparseableUrl_setsNoProxyAndLogsOneErrorLineWithTheRedactedUrlAndTheParseReasonAndTheStandInAsItsCause() {
+    ProxyConfig config = new ProxyConfig("http://proxy-user:s3cret-password@proxy example:3128");
+
+    List<ILoggingEvent> events = CapturedLogs.loggedBy(ProxyConfig.class, config::configureProxy);
+
+    assertThat(System.getProperty("http.proxyHost")).isNull();
+    ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
+    assertThat(CapturedLogs.keyValues(line))
+        .isEqualTo(
+            Map.of(
+                LogFields.EVENT_REASON, "Illegal character in authority",
+                LogFields.TENANT_MESSAGE, "proxy http://***@proxy example:3128"));
+    CapturedLogs.assertLogsStandInFor(line, IllegalArgumentException.class);
+  }
+
+  @Test
+  void configureProxy_portOutOfRange_logsOneErrorLineWithTheUrlAndNoEventReason() {
+    ProxyConfig config = new ProxyConfig("http://proxy.example:99999");
+
+    List<ILoggingEvent> events = CapturedLogs.loggedBy(ProxyConfig.class, config::configureProxy);
+
+    ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
+    assertThat(CapturedLogs.keyValues(line))
+        .isEqualTo(Map.of(LogFields.TENANT_MESSAGE, "proxy http://proxy.example:99999"));
+    CapturedLogs.assertLogsStandInFor(line, IllegalArgumentException.class);
+  }
+
+  @Test
+  void configureProxy_urlWithoutPort_logsWarningAndLeavesConnectionsDirect() {
+    ProxyConfig config = new ProxyConfig("http://proxy.example");
+
+    List<ILoggingEvent> events = CapturedLogs.loggedBy(ProxyConfig.class, config::configureProxy);
+
+    assertThat(System.getProperty("http.proxyHost")).isNull();
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.WARN,
+        "Invalid HTTP_PROXY format, expected http://host:port",
+        Map.of("tenant.message", "proxy http://proxy.example"));
+  }
+
+  @Test
+  void configureProxy_validUrl_setsHttpProxyHostAndHttpsProxyPortAndLogsHostAndPort() {
+    ProxyConfig config = new ProxyConfig("http://proxy.example:3128");
+
+    List<ILoggingEvent> events = CapturedLogs.loggedBy(ProxyConfig.class, config::configureProxy);
+
+    assertThat(System.getProperty("http.proxyHost")).isEqualTo("proxy.example");
+    assertThat(System.getProperty("https.proxyPort")).isEqualTo("3128");
+    CapturedLogs.assertOneLineWithFields(
+        events,
+        Level.INFO,
+        "HTTP proxy configured",
+        Map.of("tenant.message", "host proxy.example, port 3128"));
+  }
+
+  @Test
+  void
+      proxySelector_connectFailed_logsOneDebugLineWithTheUrlWithoutItsQueryTheProxyHostAndPortAndTheCause() {
+    ProxyConfig config = new ProxyConfig("http://proxy.example:3128");
+    config.configureProxy();
+    ProxySelector selector = ProxySelector.getDefault();
+
+    List<ILoggingEvent> events =
+        CapturedLogs.loggedBy(
+            ProxyConfig.class,
+            Level.DEBUG,
+            () ->
+                selector.connectFailed(
+                    URI.create("http://external.example/api?token=abc"),
+                    InetSocketAddress.createUnresolved("proxy.example", 3128),
+                    new IOException("connection refused")));
+
+    CapturedLogs.assertOneLineWithFieldsAndCause(
+        events,
+        Level.DEBUG,
+        "Proxy connection failed",
+        Map.of(
+            LogFields.URL_FULL, "http://external.example/api",
+            LogFields.SERVER_ADDRESS, "proxy.example:3128"),
+        IOException.class,
+        "connection refused");
   }
 
   @Test

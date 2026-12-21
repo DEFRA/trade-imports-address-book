@@ -10,8 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -19,8 +22,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.defra.trade.imports.addressbook.PhoneNumber;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRole;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class AddressCrudIT extends IntegrationBase {
 
@@ -287,5 +292,14 @@ class AddressCrudIT extends IntegrationBase {
         .andExpect(jsonPath("$.errors.phone", hasItem("Enter a phone number")));
 
     assertThat(activeAddressesFor(ORGANISATION_ID)).isEmpty();
+  }
+
+  @Test
+  void post_shouldLogTheCreateUnderAFixedMessage() {
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class, () -> postAddress(addressBody()).andExpect(status().isCreated()));
+
+    CapturedLogs.assertOneLineWithFields(lines, Level.INFO, "Creating address", Map.of());
   }
 }

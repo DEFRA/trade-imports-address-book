@@ -10,14 +10,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
+import uk.gov.defra.trade.imports.addressbook.address.AddressController;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.address.AddressRepository;
+import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
 class AddressDeleteIT extends IntegrationBase {
 
@@ -138,5 +144,21 @@ class AddressDeleteIT extends IntegrationBase {
         .get()
         .extracting(Address::getStatus)
         .isEqualTo(AddressStatus.DELETED);
+  }
+
+  @Test
+  void delete_shouldLogTheDeleteWithTheAddressId() {
+    Address saved = saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE));
+
+    List<ILoggingEvent> lines =
+        CapturedLogs.loggedBy(
+            AddressController.class,
+            () -> deleteAddress(saved.getId()).andExpect(status().isNoContent()));
+
+    CapturedLogs.assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "Deleting address",
+        Map.of("tenant.message", "addressId " + saved.getId()));
   }
 }
