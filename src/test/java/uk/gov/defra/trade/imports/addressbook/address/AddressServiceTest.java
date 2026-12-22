@@ -349,7 +349,11 @@ class AddressServiceTest {
     assertThat(refusal.detail()).isEqualTo("Address not found");
     CapturedLogs.assertRefusalLogged(
         refusal,
-        Map.of(LogFields.TENANT_MESSAGE, "resourceType address, addressId " + STORED_ADDRESS_ID));
+        Map.of(
+            LogFields.EVENT_REASON,
+            "address-not-found",
+            LogFields.TENANT_MESSAGE,
+            "resourceType address, addressId " + STORED_ADDRESS_ID));
   }
 
   @Test

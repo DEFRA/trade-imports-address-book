@@ -139,6 +139,8 @@ class TransporterServiceTest {
     CapturedLogs.assertRefusalLogged(
         refusal,
         Map.of(
+            LogFields.EVENT_REASON,
+            "transporter-not-found",
             LogFields.TENANT_MESSAGE,
             "resourceType transporter, transporterId " + STORED_TRANSPORTER_ID));
   }
