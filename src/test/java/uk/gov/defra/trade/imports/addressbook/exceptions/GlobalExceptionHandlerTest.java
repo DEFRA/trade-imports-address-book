@@ -257,7 +257,9 @@ class GlobalExceptionHandlerTest {
         events,
         Level.WARN,
         "Resource not found",
-        Map.of("tenant.message", "resourceType address, addressId addr-1"),
+        Map.of(
+            "event.reason", "address-not-found",
+            "tenant.message", "resourceType address, addressId addr-1"),
         NotFoundException.class,
         "Address addr-1 not found in organisation org-a");
   }
