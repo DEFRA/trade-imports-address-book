@@ -76,7 +76,7 @@ export SPRING_PROFILES_ACTIVE=local
 export MONGO_URI=mongodb://localhost:27017
 export MONGO_DATABASE=trade-imports-address-book
 
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Or use the dev Dockerfile stage for hot reload against a bind-mounted `src/` tree — see
@@ -282,13 +282,13 @@ db.addresses.find().pretty()
 Unit tests:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Full build including integration tests (Testcontainers MongoDB — no mocks):
 
 ```bash
-mvn clean verify
+./mvnw clean verify
 ```
 
 Integration tests cover CRUD, org scoping, soft delete, search, pagination, RFC 9457 error
@@ -296,7 +296,7 @@ shapes, and OpenAPI contract compliance (`ApiContractComplianceIT`).
 
 ## OpenAPI contract
 
-The API surface is locked and tested on every `mvn verify`. `addresses.yml` is the whole
+The API surface is locked and tested on every `./mvnw verify`. `addresses.yml` is the whole
 service's spec, addresses and transporters both:
 
 | File | Role |
@@ -315,10 +315,10 @@ number of `AddressRequest.roles` diverge from the locked contract.
 Regenerate the committed artifact after an intentional API change (no Testcontainers required):
 
 ```bash
-mvn verify -Dopenapi.generate=true -Dit.test=OpenApiArtifactGeneratorIT
+./mvnw verify -Dopenapi.generate=true -Dit.test=OpenApiArtifactGeneratorIT
 ```
 
-`ApiContractComplianceIT` still byte-checks the artifact on every full `mvn verify`.
+`ApiContractComplianceIT` still byte-checks the artifact on every full `./mvnw verify`.
 The generator IT lives in the `openapi` package rather than `integration` so a nested
 `@SpringBootApplication` does not shadow `Application`.
 
@@ -390,6 +390,31 @@ future index against real collection size before adding it.
 - A caller searches by role label through `searchRole`, naming the roles whose label contains the term, and the service matches stored roles. The labels are the caller's copy: the address book stores enum names and holds no labels, so matching a label here would make it a second owner of text in one language. A regular expression over the stored names would never match a label such as 'place of origin'.
 - The list's filters travel as two records. `RequestedListFilters` holds them as the request supplied them, tidied: the search term trimmed, country codes trimmed without blanks, roles without repeats, and an absent filter empty rather than null. `ListCriteria` holds them as the query matches them: the roles to keep (empty keeps every address) and the matches the caller asked for, each a `Match` (`TextMatching`, `InCountries`, `HoldingAnyRole`). `AddressService` is the one place that turns the first into the second, so a field never holds a search term in one place and a pattern in another.
 - A caller's groupings of roles, such as the INS address book's tabs, are the caller's: it sends the roles a tab shows as repeated `role` values.
+
+## Build
+
+- Surefire and Failsafe both run tests with `@{argLine} -javaagent:${org.mockito:mockito-core:jar}`. The `@{argLine}` late-binds JaCoCo's `-javaagent`, which `prepare-agent` sets after the plugin configuration is read. The `dependency-paths` execution of `dependency:properties` sets the Mockito jar's path, so Mockito loads as an agent at start-up instead of attaching itself, which a future JDK will refuse. JaCoCo's `report` runs at `verify`, after the integration tests, so the coverage Sonar reads includes them.
+- The service makes no outbound HTTP call: it talks only to MongoDB, and writes metrics as EMF. So it reads no `HTTP_PROXY` and sets no JVM-wide proxy property or default `ProxySelector`, and `HttpProxyIT` fails if startup with `HTTP_PROXY` set changes either. A client added later sets the proxy on its own builder, as the other Java services' `ProxyConfig` does.
+
+### Toolchain
+
+- The Maven wrapper (`mvnw`, `.mvn/wrapper/maven-wrapper.properties`) is the Maven every build runs: CI, the Dockerfile, `docker/dev-run.sh` and the commands in this README. `distributionSha256Sum` is the SHA-256 of the Maven zip `distributionUrl` names, so the wrapper refuses a download that differs. Dependabot's `maven` ecosystem reads only `pom.xml`, so nothing moves the wrapper yet: a Maven upgrade changes `distributionUrl` and `distributionSha256Sum` together, by hand, with `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script` and the new checksum. The `build-tools` Enforcer execution refuses a Maven older than 3.9.0 and a JDK older than `<java.version>`.
+- The Java major is written in three places that cannot read each other: `.java-version`, which CI's `setup-java` and local version managers read; `<java.version>` in `pom.xml`, which Spring Boot turns into the compiler's `release`; and the `amazoncorretto` tag in the Dockerfile, because the CDP build action passes no build arguments. `JavaVersionPinsTest` fails when they name different majors.
+- Every Dockerfile stage starts `FROM corretto`, a stage named once from a full `amazoncorretto` tag such as `25.0.5-alpine3.24`. Dependabot's `docker` ecosystem reads only a `FROM` line with a literal tag, so the tag cannot sit in an `ARG`.
+
+### Dependencies
+
+- `dependency:analyze-only` (execution `declared-dependencies`) runs before the tests and fails the build on a declared dependency nothing uses, or a used one the pom does not declare. A starter is an empty jar that only brings other libraries in, so the check always reports it unused: each starter the service runs on is listed by name in the ignore list, with springdoc's starter and devtools, which bring code in at run time. A starter added to the pom fails the build until it is listed too. The libraries those starters bring are ignored when used undeclared. A new library goes in the pom, and only goes in an ignore list when the same holds for it. It skips when `maven.test.skip` is set, because test-scope dependencies would then look unused.
+- The `dependency-convergence` Enforcer execution fails the build when two paths bring different versions of one Jackson family. No BouncyCastle is on the classpath: it bans `bcprov-jdk18on` older than 1.87, which GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26 affect, and `bcprov-jdk15on`, so a library that brings one in fails the build.
+- Each version family takes its version from one property: `testcontainers.version`, `mapstruct.version` and `lombok.version`.
+- Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies. Each pull request submits its own tree and runs dependency review, which fails on a critical advisory in a dependency the pull request adds or moves. Dependabot pull requests run it too: the job's `permissions` raise their token to `contents: write`. A fork's pull request gets a read-only token whatever the workflow asks for, so it skips the review.
+- Dependency review sees only what a pull request changes, so an advisory published against a dependency already on `main` does not reach it. The `Critical Advisories` workflow fails on every push to `main`, and each morning, while the repo has an open critical Dependabot alert.
+- OSS Index and OWASP dependency-check are not used: OSS Index refuses requests without an account, and dependency-check needs an NVD API key. Both would need a repo secret. Dependency review and Dependabot alerts read GitHub's advisory database with the workflow's own token.
+
+### Test container images
+
+- Each image an integration test starts is named once, in `src/test/resources/containers/<name>.Dockerfile`, a single `FROM` line Dependabot's `docker` ecosystem moves. Tests read it with `ContainerImages.named("<name>")`, and the `containerImageFromDockerfile` Checkstyle rules refuse an image written in Java: a string passed to a container's constructor, `DockerImageName.parse` or `RemoteDockerImage`, and any string shaped like `owner/name:tag`, `owner/name@sha256:…` or `name:latest`, wherever it is. A bare official image such as `"mongo:7.0"` is not caught by shape, because `host:port` strings look the same. `ContainerImagesTest` fails on a missing tag, on `latest`, and on a tag that is only a major or a major and minor, such as `7.0`, because the image behind it changes with each patch release.
+- Mongo runs the release the workspace stack's `mongo:7.0` pointed at when it was pinned, and `compose.yml` runs the same release. Dependabot moves the test image and `compose.yml` in one pull request.
 
 ## Licence
 
