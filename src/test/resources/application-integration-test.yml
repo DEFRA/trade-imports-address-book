@@ -30,7 +30,6 @@ cdp:
     url: ${HTTP_PROXY:}
 
 aws:
-  region: ${AWS_REGION:eu-west-2}
   emf:
     enabled: ${AWS_EMF_ENABLED:false}
     namespace: ${AWS_EMF_NAMESPACE:}
