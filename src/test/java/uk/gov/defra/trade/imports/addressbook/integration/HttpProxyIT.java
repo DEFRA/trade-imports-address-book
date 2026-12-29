@@ -20,6 +20,7 @@ class HttpProxyIT extends IntegrationBase {
   @Test
   void startup_withHttpProxySet_leavesTheJvmWideProxySettingsUnset() {
     assertThat(List.of("http.proxyHost", "http.proxyPort", "https.proxyHost", "https.proxyPort"))
+        .isNotEmpty()
         .allSatisfy(property -> assertThat(System.getProperty(property)).as(property).isNull());
     assertThat(ProxySelector.getDefault().select(URI.create("https://example.com")))
         .containsExactly(Proxy.NO_PROXY);
