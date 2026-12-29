@@ -166,6 +166,7 @@
           <systemPropertyVariables>
             <ecs.log.name>unit</ecs.log.name>
           </systemPropertyVariables>
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
         </configuration>
       </plugin>
       <plugin>
@@ -184,6 +185,7 @@
           <systemPropertyVariables>
             <ecs.log.name>integration</ecs.log.name>
           </systemPropertyVariables>
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
         </configuration>
       </plugin>
       <!-- JaCoCo Code Coverage -->
@@ -199,7 +201,7 @@
           </execution>
           <execution>
             <id>report</id>
-            <phase>post-integration-test</phase>
+            <phase>verify</phase>
             <goals>
               <goal>report</goal>
             </goals>
