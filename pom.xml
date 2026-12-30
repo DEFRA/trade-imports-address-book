@@ -23,7 +23,7 @@
     <testcontainers.version>2.0.5</testcontainers.version>
     <lombok.version>1.18.48</lombok.version>
     <mapstruct.version>1.6.3</mapstruct.version>
-    <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
+    <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
     <tomcat.version>10.1.63</tomcat.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
@@ -90,7 +90,7 @@
     <dependency>
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-      <version>2.10.2</version>
+      <version>2.10.3</version>
     </dependency>
 
     <!-- Logging: ECS Format -->
