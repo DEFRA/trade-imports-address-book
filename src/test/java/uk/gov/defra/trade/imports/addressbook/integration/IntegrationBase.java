@@ -42,7 +42,7 @@ import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.mongodb.MongoDBContainer;
-import org.testcontainers.utility.DockerImageName;
+import uk.gov.defra.trade.imports.addressbook.testsupport.ContainerImages;
 import uk.gov.defra.trade.imports.addressbook.ListPaging;
 import uk.gov.defra.trade.imports.addressbook.Application;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
@@ -98,7 +98,7 @@ abstract class IntegrationBase {
   }
 
   protected static MongoDBContainer newMongoContainer() {
-    return new MongoDBContainer(DockerImageName.parse("mongo:7.0"))
+    return new MongoDBContainer(ContainerImages.named("mongo"))
         .withExposedPorts(27017)
         .withReplicaSet();
   }

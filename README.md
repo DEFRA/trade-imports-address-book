@@ -76,7 +76,7 @@ export SPRING_PROFILES_ACTIVE=local
 export MONGO_URI=mongodb://localhost:27017
 export MONGO_DATABASE=trade-imports-address-book
 
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Or use the dev Dockerfile stage for hot reload against a bind-mounted `src/` tree — see
@@ -282,13 +282,13 @@ db.addresses.find().pretty()
 Unit tests:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Full build including integration tests (Testcontainers MongoDB — no mocks):
 
 ```bash
-mvn clean verify
+./mvnw clean verify
 ```
 
 Integration tests cover CRUD, org scoping, soft delete, search, pagination, RFC 9457 error
@@ -296,7 +296,7 @@ shapes, and OpenAPI contract compliance (`ApiContractComplianceIT`).
 
 ## OpenAPI contract
 
-The API surface is locked and tested on every `mvn verify`. `addresses.yml` is the whole
+The API surface is locked and tested on every `./mvnw verify`. `addresses.yml` is the whole
 service's spec, addresses and transporters both:
 
 | File | Role |
@@ -315,10 +315,10 @@ number of `AddressRequest.roles` diverge from the locked contract.
 Regenerate the committed artifact after an intentional API change (no Testcontainers required):
 
 ```bash
-mvn verify -Dopenapi.generate=true -Dit.test=OpenApiArtifactGeneratorIT
+./mvnw verify -Dopenapi.generate=true -Dit.test=OpenApiArtifactGeneratorIT
 ```
 
-`ApiContractComplianceIT` still byte-checks the artifact on every full `mvn verify`.
+`ApiContractComplianceIT` still byte-checks the artifact on every full `./mvnw verify`.
 The generator IT lives in the `openapi` package rather than `integration` so a nested
 `@SpringBootApplication` does not shadow `Application`.
 
@@ -377,7 +377,7 @@ future index against real collection size before adding it.
 - Responses use the service's own `Problem` and `ValidationProblem` records rather than Spring's `ProblemDetail`, so no body carries `instance`. A request-scoped URI would carry path ids and let a cross-organisation 404 differ from an unknown-id 404.
 - POST and PUT declare their 400 as `anyOf(ValidationProblem, Problem)`, not `oneOf`: a field-validation failure carries an `errors` map and every other 400 carries none.
 - A validation failure is logged with the rejected field names only. The exception's message holds the rejected values, which can be personal data, so it is not logged. A malformed request body is logged with the exception's class only, for the same reason.
-- Every log message is fixed text. The context goes in key-value pairs that `EcsEventEncoder` writes in the nested form CDP keeps: `event.reason`, `tenant.id` (the organisation, from `IdentityHeaderFilter` through the MDC) and `tenant.message` (a value no other field holds, such as the address or transporter ID, written `name value, name value`). A call to another system also carries `event.category`, `event.action`, `event.outcome` and `event.duration`, and `error.type` and `error.message` when it fails, a failed proxy connection carries `url.full` (without its query) and `server.address`, and the request's completion line carries `http.response.status_code`. The method, path and trace ID ride on the MDC as `http.request.method`, `url.path` and `trace.id`. The build writes every line the tests log to `target/ecs-logs/`, and `.github/scripts` runs them through `@defra/cdp-log-pipeline` in the `Log check` job, so a field CDP would drop fails that job. The field choice for every service is in [the workspace's logging guide](https://github.com/DEFRA/trade-imports-workspace/blob/main/docs/best-practices/logging.md).
+- Every log message is fixed text. The context goes in key-value pairs that `EcsEventEncoder` writes in the nested form CDP keeps: `event.reason`, `tenant.id` (the organisation, from `IdentityHeaderFilter` through the MDC) and `tenant.message` (a value no other field holds, such as the address or transporter ID, written `name value, name value`). A call to another system also carries `event.category`, `event.action`, `event.outcome` and `event.duration`, and `error.type` and `error.message` when it fails, and the request's completion line carries `http.response.status_code`. The method, path and trace ID ride on the MDC as `http.request.method`, `url.path` and `trace.id`. The build writes every line the tests log to `target/ecs-logs/`, and `.github/scripts` runs them through `@defra/cdp-log-pipeline` in the `Log check` job, so a field CDP would drop fails that job. The field choice for every service is in [the workspace's logging guide](https://github.com/DEFRA/trade-imports-workspace/blob/main/docs/best-practices/logging.md).
 - `IdentityHeaderFilter` writes its own problem bodies, because `@RestControllerAdvice` does not handle exceptions thrown from servlet filters. It reads the path from `servletPath`, falling back to `requestURI` when a proxy or MockMvc leaves `servletPath` empty.
 - springdoc resolves schemas through the application `ObjectMapper`. Otherwise swagger-core would use its own mapper and the generated document could drift from the camelCase wire.
 - `AddressResponse` null-guards every required field, so a null is a server fault that fails loudly. `AddressRequest` has no null guards, so Bean Validation can report every missing field at once.
@@ -390,6 +390,37 @@ future index against real collection size before adding it.
 - A caller searches by role label through `searchRole`, naming the roles whose label contains the term, and the service matches stored roles. The labels are the caller's copy: the address book stores enum names and holds no labels, so matching a label here would make it a second owner of text in one language. A regular expression over the stored names would never match a label such as 'place of origin'.
 - The list's filters travel as two records. `RequestedListFilters` holds them as the request supplied them, tidied: the search term trimmed, country codes trimmed without blanks, roles without repeats, and an absent filter empty rather than null. `ListCriteria` holds them as the query matches them: the roles to keep (empty keeps every address) and the matches the caller asked for, each a `Match` (`TextMatching`, `InCountries`, `HoldingAnyRole`). `AddressService` is the one place that turns the first into the second, so a field never holds a search term in one place and a pattern in another.
 - A caller's groupings of roles, such as the INS address book's tabs, are the caller's: it sends the roles a tab shows as repeated `role` values.
+
+## Build
+
+- Surefire and Failsafe both run tests with `@{argLine} -javaagent:${org.mockito:mockito-core:jar}`. The `@{argLine}` late-binds JaCoCo's `-javaagent`, which `prepare-agent` sets after the plugin configuration is read. The `dependency-paths` execution of `dependency:properties` sets the Mockito jar's path, so Mockito loads as an agent at start-up instead of attaching itself, which a future JDK will refuse. JaCoCo's `report` runs at `verify`, after the integration tests, so the coverage Sonar reads includes them.
+- The service makes no outbound HTTP call: it talks only to MongoDB, and writes metrics as EMF. A client added later sets the proxy on its own builder, as the other Java services' `ProxyConfig` does.
+
+### Toolchain
+
+- The Maven wrapper (`mvnw`, `.mvn/wrapper/maven-wrapper.properties`) is the Maven every build runs: CI, the Dockerfile, `docker/dev-run.sh` and the commands in this README. `distributionSha256Sum` is the SHA-256 of the Maven zip `distributionUrl` names, so the wrapper refuses a download that differs. Dependabot's `maven` ecosystem reads only `pom.xml`, so nothing moves the wrapper yet: a Maven upgrade changes `distributionUrl` and `distributionSha256Sum` together, by hand, with `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script` and the new checksum. The `build-tools` Enforcer execution refuses a Maven older than 3.9.0 and a JDK older than `<java.version>`.
+- The Java major is written in three places that cannot read each other: `.java-version`, which CI's `setup-java` and local version managers read; `<java.version>` in `pom.xml`, which Spring Boot turns into the compiler's `release`; and the `amazoncorretto` tag in the Dockerfile, because the CDP build action passes no build arguments. `JavaVersionPinsTest` fails when they name different majors.
+- Every Dockerfile stage starts `FROM corretto`, a stage named once from a full `amazoncorretto` tag such as `25.0.5-alpine3.24`. Dependabot's `docker` ecosystem reads only a `FROM` line with a literal tag, so the tag cannot sit in an `ARG`.
+
+### Dependencies
+
+- The `dependency-convergence` Enforcer execution fails the build when two paths bring different versions of one Jackson family.
+- `maven-dependency-plugin.version` overrides the 3.8.1 Spring Boot 3.5 manages, because 3.8.1 cannot read Java 25 class files. The plugin element names the property in its `<version>`, so Dependabot sees it and moves it.
+- Each version family takes its version from one property: `testcontainers.version`, `mapstruct.version`, `lombok.version` and `tomcat.version`.
+- `tomcat.version` is Spring Boot's own property, set here to a newer patch on the line Boot 3.5 runs (Tomcat 10.1), because Boot's releases lag the fixes for advisories against it. Dependabot moves a property only when a dependency in this pom names it, so `dependencyManagement` declares `tomcat-embed-core` with `tomcat.version`; Boot's own management of the other Tomcat artifacts reads the same property. The workspace's `tomcat` dependency set keeps the override on its line, since Tomcat 11 needs Spring Boot 4. The service has no Netty, so it sets no `netty.version`. Moving to Spring Boot 4 removes the override.
+- Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
+
+### Test container images
+
+- Each image an integration test starts is named once, in `src/test/resources/containers/<name>.Dockerfile`, a single `FROM` line Dependabot's `docker` ecosystem moves. Tests read it with `ContainerImages.named("<name>")`, and the `containerImageFromDockerfile` Checkstyle rules refuse an image written in Java: a string passed to a container's constructor, `DockerImageName.parse` or `RemoteDockerImage`, and any string shaped like `owner/name:tag`, `owner/name@sha256:…` or `name:latest`, wherever it is. A bare official image such as `"mongo:7.0"` is not caught by shape, because `host:port` strings look the same. `ContainerImagesTest` fails on a missing tag, on `latest`, and on a tag that is only a major or a major and minor, such as `7.0`, because the image behind it changes with each patch release.
+- Mongo runs the release the workspace stack's `mongo:7.0` pointed at when it was pinned, and `compose.yml` runs the same release. Dependabot moves the test image and `compose.yml` in one pull request.
+
+### Default profile test
+
+- `DefaultProfileIT` boots the service with no Spring profile, configured only through the variable names CDP sets (`MONGO_URI`, `TRUSTSTORE_CDP_ROOT_CA`, and those in the service's cdp-app-config file), so `application.yml` is what it reads, as on CDP. Every other integration test runs on the `integration-test` profile, which turns Mongo TLS off.
+- Its Mongo requires TLS, with a certificate for `localhost` that `LocalhostTlsCertificate` makes with the JDK's `keytool` at test time, so no private key is kept in the repo. The certificate reaches the service as `TRUSTSTORE_CDP_ROOT_CA`, Base64-encoded PEM, as CDP passes its root certificate, so a Mongo client that stopped trusting `TrustStoreConfiguration`'s context fails the test.
+- It sets `logging.config` to `logback-integration-test.xml`, as the `integration-test` profile does. Spring Boot configures Logback once for the whole test JVM, from whichever context starts first and until that context closes, so a context on another logging configuration changes the console format the other integration tests read.
+- It sets `AWS_EMF_ENVIRONMENT` to `Local`, the EMF environment `EmfMeterRegistryIT` writes to. The EMF library resolves its environment once per JVM and keeps it, so a context that left it to be detected would send every later test's metrics to an agent that is not there.
 
 ## Licence
 
