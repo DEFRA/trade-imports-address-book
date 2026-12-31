@@ -5,8 +5,6 @@ import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
@@ -22,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 
@@ -32,13 +32,15 @@ class IdentityHeaderFilterTest {
       "https://api.cdp.defra.cloud/problems/bad-request";
 
   private IdentityHeaderFilter filter;
-  private ObjectMapper objectMapper;
+  private JsonMapper jsonMapper;
 
   @BeforeEach
   void setUp() {
-    objectMapper =
-        new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.LOWER_CAMEL_CASE);
-    filter = new IdentityHeaderFilter(objectMapper);
+    jsonMapper =
+        JsonMapper.builder()
+            .propertyNamingStrategy(PropertyNamingStrategies.LOWER_CAMEL_CASE)
+            .build();
+    filter = new IdentityHeaderFilter(jsonMapper);
     MDC.clear();
   }
 
@@ -329,7 +331,7 @@ class IdentityHeaderFilterTest {
 
   private Map<String, Object> parseBody(MockHttpServletResponse response) throws Exception {
     @SuppressWarnings("unchecked")
-    Map<String, Object> body = objectMapper.readValue(response.getContentAsString(), Map.class);
+    Map<String, Object> body = jsonMapper.readValue(response.getContentAsString(), Map.class);
     return body;
   }
 

@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -14,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.address.Address;
 import uk.gov.defra.trade.imports.addressbook.address.AddressStatus;
 import uk.gov.defra.trade.imports.addressbook.exceptions.GlobalExceptionHandler;
@@ -26,7 +26,7 @@ class AddressScopingIT extends IntegrationBase {
   private static final String ORG_A = ORGANISATION_ID;
   private static final String ORG_B = OTHER_ORG;
 
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper jsonMapper;
 
   private String createAsOrgA() throws Exception {
     return createdResourceId(postAddressAs(ORG_A, ORG_A, addressBody()));
@@ -167,7 +167,7 @@ class AddressScopingIT extends IntegrationBase {
   private Map<String, Object> problemBody(MvcResult result) throws Exception {
     @SuppressWarnings("unchecked")
     Map<String, Object> body =
-        objectMapper.readValue(result.getResponse().getContentAsString(), Map.class);
+        jsonMapper.readValue(result.getResponse().getContentAsString(), Map.class);
     return body;
   }
 }

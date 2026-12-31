@@ -5,8 +5,6 @@ import static org.awaitility.Awaitility.await;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.CapturedConsole.captureSystemOut;
 import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.namespaceOf;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Duration;
@@ -17,6 +15,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.metrics.EmfMeterRegistry;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedConsole;
 
@@ -29,7 +29,7 @@ import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedConsole;
     })
 class EmfMeterRegistryIT extends IntegrationBase {
 
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   @Autowired private MeterRegistry meterRegistry;
 
@@ -69,7 +69,7 @@ class EmfMeterRegistryIT extends IntegrationBase {
 
     JsonNode document = emfDocumentFor("external.call.duration", console).orElseThrow();
     assertThat(namespaceOf(document)).isEqualTo("trade-imports-address-book");
-    assertThat(document.path("dependency").asText()).isEqualTo("mongodb");
+    assertThat(document.path("dependency").asString()).isEqualTo("mongodb");
   }
 
   private static Optional<JsonNode> emfDocumentFor(String metricName, CapturedConsole console)
