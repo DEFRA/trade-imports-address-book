@@ -1,13 +1,14 @@
 package uk.gov.defra.trade.imports.addressbook.configuration;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.cfg.DateTimeFeature;
 
 /**
- * Makes the whole API camelCase: the Spring-managed {@code ObjectMapper} serialises and
+ * Makes the whole API camelCase: the Spring-managed {@code JsonMapper} serialises and
  * deserialises with {@link PropertyNamingStrategies#LOWER_CAMEL_CASE}. Enum values stay
  * UPPER_SNAKE (their {@code name()}).
  *
@@ -18,11 +19,11 @@ import org.springframework.context.annotation.Configuration;
 public class JacksonConfig {
 
   @Bean
-  public Jackson2ObjectMapperBuilderCustomizer apiJsonConventions() {
+  public JsonMapperBuilderCustomizer apiJsonConventions() {
     return builder ->
         builder
             .propertyNamingStrategy(PropertyNamingStrategies.LOWER_CAMEL_CASE)
-            .failOnUnknownProperties(false)
-            .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
   }
 }

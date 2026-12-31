@@ -1,7 +1,5 @@
 package uk.gov.defra.trade.imports.addressbook.configuration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.Components;
@@ -15,8 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import uk.gov.defra.trade.imports.addressbook.filter.IdentityHeaderFilter;
 
 /**
- * Describes the API for springdoc and resolves its schemas through the application
- * {@link ObjectMapper}, so the generated document uses the same property names as the wire.
+ * Describes the API for springdoc: its servers and the organisation-id header it requires.
  */
 @Configuration
 @OpenAPIDefinition(
@@ -46,10 +43,5 @@ public class OpenApiConfig {
                             "Caller organisation id from the trusted forwarded header; must match"
                                 + " path orgId")))
         .addSecurityItem(new SecurityRequirement().addList(ORGANISATION_ID_SCHEME));
-  }
-
-  @Bean
-  ModelResolver modelResolver(ObjectMapper objectMapper) {
-    return new ModelResolver(objectMapper.copy());
   }
 }

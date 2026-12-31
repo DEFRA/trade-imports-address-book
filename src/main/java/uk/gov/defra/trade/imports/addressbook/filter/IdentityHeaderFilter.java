@@ -2,9 +2,6 @@ package uk.gov.defra.trade.imports.addressbook.filter;
 
 import static uk.gov.defra.trade.imports.addressbook.logging.LogFields.TRACE_ID;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectWriter;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.Problem;
 import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
@@ -50,9 +49,8 @@ public class IdentityHeaderFilter extends OncePerRequestFilter {
 
   private final ObjectWriter problemWriter;
 
-  public IdentityHeaderFilter(ObjectMapper objectMapper) {
-    this.problemWriter =
-        objectMapper.copy().setSerializationInclusion(JsonInclude.Include.NON_NULL).writer();
+  public IdentityHeaderFilter(JsonMapper jsonMapper) {
+    this.problemWriter = jsonMapper.writer();
   }
 
   @Override
