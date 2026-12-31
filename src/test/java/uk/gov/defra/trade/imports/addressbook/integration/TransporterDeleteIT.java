@@ -8,20 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import uk.gov.defra.trade.imports.addressbook.transporter.Transporter;
 import uk.gov.defra.trade.imports.addressbook.transporter.TransporterController;
 
 class TransporterDeleteIT extends IntegrationBase {
 
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper jsonMapper;
 
   @Test
   void aSoftDeletedTransporterLeavesTheListAndStaysReadableByIdMarkedDeleted() throws Exception {
@@ -86,7 +86,7 @@ class TransporterDeleteIT extends IntegrationBase {
   }
 
   private String modifiedAtOf(String id) throws Exception {
-    return objectMapper
+    return jsonMapper
         .readTree(
             getTransporter(id)
                 .andExpect(status().isOk())
@@ -94,6 +94,6 @@ class TransporterDeleteIT extends IntegrationBase {
                 .getResponse()
                 .getContentAsString())
         .get("modifiedAt")
-        .asText();
+        .asString();
   }
 }

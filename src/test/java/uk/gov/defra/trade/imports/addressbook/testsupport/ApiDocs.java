@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.addressbook.testsupport;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,6 +9,7 @@ import java.util.Map;
 import org.springframework.web.client.RestClient;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
+import tools.jackson.databind.json.JsonMapper;
 
 public final class ApiDocs {
 
@@ -25,11 +25,7 @@ public final class ApiDocs {
             .uri("http://localhost:" + port + "/v3/api-docs")
             .retrieve()
             .body(String.class);
-    try {
-      return new ObjectMapper().readValue(json, Map.class);
-    } catch (IOException e) {
-      throw new AssertionError("could not parse /v3/api-docs", e);
-    }
+    return JsonMapper.builder().build().readValue(json, Map.class);
   }
 
   public static String renderCommittedForm(Map<String, Object> live) {

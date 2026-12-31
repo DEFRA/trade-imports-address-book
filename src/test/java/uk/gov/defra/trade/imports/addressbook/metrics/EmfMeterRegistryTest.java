@@ -8,7 +8,6 @@ import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.na
 import static uk.gov.defra.trade.imports.addressbook.testsupport.EmfDocuments.unitOf;
 
 import ch.qos.logback.classic.Level;
-import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.FunctionCounter;
@@ -28,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import software.amazon.cloudwatchlogs.emf.exception.InvalidDimensionException;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 
 class EmfMeterRegistryTest {
@@ -57,8 +57,8 @@ class EmfMeterRegistryTest {
     assertThat(dimensionSetsOf(document)).hasSize(1);
     assertThat(dimensionSetsOf(document).getFirst())
         .containsExactlyInAnyOrder("dependency", "operation");
-    assertThat(document.path("dependency").asText()).isEqualTo("mongodb");
-    assertThat(document.path("operation").asText()).isEqualTo("find");
+    assertThat(document.path("dependency").asString()).isEqualTo("mongodb");
+    assertThat(document.path("operation").asString()).isEqualTo("find");
     assertThat(valuesOf(document, "external.call.duration")).containsExactly(2.0, 5.0);
   }
 

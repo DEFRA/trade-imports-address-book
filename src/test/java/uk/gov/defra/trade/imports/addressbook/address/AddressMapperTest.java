@@ -5,8 +5,6 @@ import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.
 import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.storedAddress;
 import static uk.gov.defra.trade.imports.addressbook.address.AddressTestSupport.validRequest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -14,20 +12,21 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.configuration.JacksonConfig;
 
 class AddressMapperTest {
 
   private final AddressMapper addressMapper = Mappers.getMapper(AddressMapper.class);
 
-  private ObjectMapper mapper;
+  private JsonMapper mapper;
 
   @BeforeEach
   void setUp() {
-    Jackson2ObjectMapperBuilder builder = new Jackson2ObjectMapperBuilder();
+    JsonMapper.Builder builder = JsonMapper.builder();
     new JacksonConfig().apiJsonConventions().customize(builder);
-    mapper = builder.build().findAndRegisterModules();
+    mapper = builder.build();
   }
 
   private AddressResponse responseFor(AddressStatus status) {
@@ -98,17 +97,17 @@ class AddressMapperTest {
             "deleted",
             "createdAt",
             "modifiedAt");
-    assertThat(json.get("addressLine1").asText()).isEqualTo("14 Drover's Way");
-    assertThat(json.get("addressLine2").asText()).isEqualTo("Unit 3");
-    assertThat(json.get("townOrCity").asText()).isEqualTo("Inverness");
-    assertThat(json.get("countryCode").asText()).isEqualTo("GB");
-    assertThat(json.get("phone").asText()).isEqualTo("+44 1463 234567");
+    assertThat(json.get("addressLine1").asString()).isEqualTo("14 Drover's Way");
+    assertThat(json.get("addressLine2").asString()).isEqualTo("Unit 3");
+    assertThat(json.get("townOrCity").asString()).isEqualTo("Inverness");
+    assertThat(json.get("countryCode").asString()).isEqualTo("GB");
+    assertThat(json.get("phone").asString()).isEqualTo("+44 1463 234567");
     assertThat(json.get("roles"))
-        .extracting(JsonNode::asText)
+        .extracting(JsonNode::asString)
         .containsExactly("IMPORTER", "CONSIGNEE");
-    assertThat(json.get("organisationId").asText()).isEqualTo("ORG-001");
-    assertThat(json.get("createdAt").asText()).isEqualTo("2026-07-01T09:00:00Z");
-    assertThat(json.get("modifiedAt").asText()).isEqualTo("2026-07-02T10:30:00Z");
+    assertThat(json.get("organisationId").asString()).isEqualTo("ORG-001");
+    assertThat(json.get("createdAt").asString()).isEqualTo("2026-07-01T09:00:00Z");
+    assertThat(json.get("modifiedAt").asString()).isEqualTo("2026-07-02T10:30:00Z");
     assertThat(json.get("deleted").asBoolean()).isFalse();
   }
 
@@ -202,8 +201,6 @@ class AddressMapperTest {
   }
 
   private static Set<String> propertyNames(JsonNode json) {
-    Set<String> names = new HashSet<>();
-    json.fieldNames().forEachRemaining(names::add);
-    return names;
+    return new HashSet<>(json.propertyNames());
   }
 }

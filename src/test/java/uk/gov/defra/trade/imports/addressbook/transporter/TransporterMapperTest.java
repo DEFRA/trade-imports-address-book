@@ -5,28 +5,27 @@ import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTest
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.validCommercialRequest;
 import static uk.gov.defra.trade.imports.addressbook.transporter.TransporterTestSupport.validPrivateRequest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.configuration.JacksonConfig;
 
 class TransporterMapperTest {
 
   private final TransporterMapper transporterMapper = Mappers.getMapper(TransporterMapper.class);
 
-  private ObjectMapper mapper;
+  private JsonMapper mapper;
 
   @BeforeEach
   void setUp() {
-    Jackson2ObjectMapperBuilder builder = new Jackson2ObjectMapperBuilder();
+    JsonMapper.Builder builder = JsonMapper.builder();
     new JacksonConfig().apiJsonConventions().customize(builder);
-    mapper = builder.build().findAndRegisterModules();
+    mapper = builder.build();
   }
 
   @Test
@@ -79,7 +78,7 @@ class TransporterMapperTest {
             "deleted",
             "createdAt",
             "modifiedAt");
-    assertThat(json.get("type").asText()).isEqualTo("COMMERCIAL");
+    assertThat(json.get("type").asString()).isEqualTo("COMMERCIAL");
   }
 
   @Test
@@ -119,8 +118,6 @@ class TransporterMapperTest {
   }
 
   private static Set<String> propertyNames(JsonNode json) {
-    Set<String> names = new HashSet<>();
-    json.fieldNames().forEachRemaining(names::add);
-    return names;
+    return new HashSet<>(json.propertyNames());
   }
 }

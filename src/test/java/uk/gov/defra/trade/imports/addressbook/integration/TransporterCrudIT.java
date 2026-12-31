@@ -6,21 +6,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.addressbook.testsupport.CapturedLogs;
 import uk.gov.defra.trade.imports.addressbook.transporter.Transporter;
 import uk.gov.defra.trade.imports.addressbook.transporter.TransporterController;
 
 class TransporterCrudIT extends IntegrationBase {
 
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper jsonMapper;
 
   @Test
   void aCreatedPrivateTransporterReadsBackWithItsTypeAndNoApprovalNumberRolesOrAddressType()
@@ -100,8 +100,8 @@ class TransporterCrudIT extends IntegrationBase {
   void updateReplacesEveryMutableFieldAndBumpsModifiedAt() throws Exception {
     String id = createdResourceId(postTransporter(transporterBody()));
     JsonNode before = transporterJson(id);
-    Instant createdAt = Instant.parse(before.get("createdAt").asText());
-    Instant baselineModifiedAt = Instant.parse(before.get("modifiedAt").asText());
+    Instant createdAt = Instant.parse(before.get("createdAt").asString());
+    Instant baselineModifiedAt = Instant.parse(before.get("modifiedAt").asString());
 
     putTransporterAs(
             ORGANISATION_ID,
@@ -113,8 +113,8 @@ class TransporterCrudIT extends IntegrationBase {
         .andExpect(jsonPath("$.townOrCity").value("Perth"));
 
     JsonNode after = transporterJson(id);
-    assertThat(Instant.parse(after.get("createdAt").asText())).isEqualTo(createdAt);
-    assertThat(Instant.parse(after.get("modifiedAt").asText())).isAfter(baselineModifiedAt);
+    assertThat(Instant.parse(after.get("createdAt").asString())).isEqualTo(createdAt);
+    assertThat(Instant.parse(after.get("modifiedAt").asString())).isAfter(baselineModifiedAt);
   }
 
   @Test
@@ -180,6 +180,6 @@ class TransporterCrudIT extends IntegrationBase {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    return objectMapper.readTree(body);
+    return jsonMapper.readTree(body);
   }
 }

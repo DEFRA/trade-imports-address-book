@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -178,7 +179,8 @@ class GlobalExceptionHandlerTest {
 
     ResponseEntity<Problem> response =
         exceptionHandler.handleMessageNotReadable(
-            new HttpMessageNotReadableException("JSON parse error", (Throwable) null));
+            new HttpMessageNotReadableException(
+                "JSON parse error", null, new MockHttpInputMessage(new byte[0])));
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(response.getHeaders().getContentType())
@@ -193,7 +195,9 @@ class GlobalExceptionHandlerTest {
   void handleMessageNotReadable_logsTheStandInWithoutTheQuotedInput() {
     HttpMessageNotReadableException ex =
         new HttpMessageNotReadableException(
-            "JSON parse error: Unexpected character at '1 High Street'", (Throwable) null);
+            "JSON parse error: Unexpected character at '1 High Street'",
+            null,
+            new MockHttpInputMessage(new byte[0]));
 
     List<ILoggingEvent> events =
         CapturedLogs.loggedBy(
