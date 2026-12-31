@@ -197,6 +197,15 @@ class AddressCrudIT extends IntegrationBase {
   }
 
   @Test
+  void post_shouldCreateTheAddress_whenTextFollowsTheJsonBody() throws Exception {
+    postAddress(addressBody().json() + " trailing text").andExpect(status().isCreated());
+
+    assertThat(activeAddressesFor(ORGANISATION_ID))
+        .singleElement()
+        .satisfies(address -> assertThat(address.getName()).isEqualTo(NAME));
+  }
+
+  @Test
   void put_shouldReturn400BadRequestProblem_whenJsonBodyIsEmpty() throws Exception {
     Address saved = saveAddress(addressBuilder(ORGANISATION_ID, AddressStatus.ACTIVE));
 
