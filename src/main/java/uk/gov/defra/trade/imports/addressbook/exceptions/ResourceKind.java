@@ -1,7 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.exceptions;
 
 import java.io.Serializable;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A kind of resource a request can ask for.

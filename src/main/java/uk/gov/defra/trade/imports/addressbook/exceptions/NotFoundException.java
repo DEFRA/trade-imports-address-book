@@ -1,7 +1,7 @@
 package uk.gov.defra.trade.imports.addressbook.exceptions;
 
 import org.slf4j.spi.LoggingEventBuilder;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import uk.gov.defra.trade.imports.addressbook.logging.LogFields;
 import uk.gov.defra.trade.imports.addressbook.logging.NamedValuesText;
 

@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.addressbook;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import uk.gov.defra.trade.imports.addressbook.exceptions.NotFoundException;
 import uk.gov.defra.trade.imports.addressbook.exceptions.ResourceKind;
 
