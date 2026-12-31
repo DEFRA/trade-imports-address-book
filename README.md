@@ -1,6 +1,6 @@
 # trade-imports-address-book
 
-Org-scoped address book API for EUDP Live Animals (EUDPA-58). A Java 25 / Spring Boot 3.5
+Org-scoped address book API for EUDP Live Animals (EUDPA-58). A Java 25 / Spring Boot 4.1
 service backed by MongoDB. Each organisation owns a flat list of addresses (the Standard Address
 Block) and, as its own collection and route, its transporters: created, listed, searched, updated,
 and soft-deleted via REST. A transporter carries an intrinsic private-or-commercial type and a
@@ -379,7 +379,8 @@ future index against real collection size before adding it.
 - A validation failure is logged with the rejected field names only. The exception's message holds the rejected values, which can be personal data, so it is not logged. A malformed request body is logged with the exception's class only, for the same reason.
 - Every log message is fixed text. The context goes in key-value pairs that `EcsEventEncoder` writes in the nested form CDP keeps: `event.reason`, `tenant.id` (the organisation, from `IdentityHeaderFilter` through the MDC) and `tenant.message` (a value no other field holds, such as the address or transporter ID, written `name value, name value`). A call to another system also carries `event.category`, `event.action`, `event.outcome` and `event.duration`, and `error.type` and `error.message` when it fails, and the request's completion line carries `http.response.status_code`. The method, path and trace ID ride on the MDC as `http.request.method`, `url.path` and `trace.id`. The build writes every line the tests log to `target/ecs-logs/`, and `.github/scripts` runs them through `@defra/cdp-log-pipeline` in the `Log check` job, so a field CDP would drop fails that job. The field choice for every service is in [the workspace's logging guide](https://github.com/DEFRA/trade-imports-workspace/blob/main/docs/best-practices/logging.md).
 - `IdentityHeaderFilter` writes its own problem bodies, because `@RestControllerAdvice` does not handle exceptions thrown from servlet filters. It reads the path from `servletPath`, falling back to `requestURI` when a proxy or MockMvc leaves `servletPath` empty.
-- springdoc resolves schemas through the application `ObjectMapper`. Otherwise swagger-core would use its own mapper and the generated document could drift from the camelCase wire.
+- springdoc 3.2 resolves schemas with swagger-core's own Jackson 2 mapper, because Spring Boot 4 supplies only Jackson 3 mappers. The schemas still carry the wire's camelCase names, which are the record components' own names, and `ApiContractComplianceIT` fails the build when the live document differs from `addresses.yml`.
+- `spring.jackson.use-jackson2-defaults` keeps Jackson 2's handling of the API's JSON: field order, a missing number and text after the end of the body. `spring.jackson.mapper.detect-parameter-names` turns back on the one setting it turns off.
 - `AddressResponse` null-guards every required field, so a null is a server fault that fails loudly. `AddressRequest` has no null guards, so Bean Validation can report every missing field at once.
 - `AddressRequest` carries `roles` as strings, checked by `@AddressRoleNames`, rather than binding the enum. An unknown enum constant would make Jackson throw before validation, which answers as a `bad-request` problem with no `errors` map and hides every other field error. A string component fails Bean Validation, so the `validation-error` problem names `roles` beside the other field errors. `@Pattern` would write the list a second time, and a constraint on each list element would key the error `roles[1]`.
 - The role rule is a class-level constraint on `AddressRequest` (`@RolesHeldTogether`), so its refusal is keyed by `roles` beside the other field errors. It skips role names that are not roles; `@AddressRoleNames` reports those.
@@ -404,10 +405,10 @@ future index against real collection size before adding it.
 
 ### Dependencies
 
-- The `dependency-convergence` Enforcer execution fails the build when two paths bring different versions of one Jackson family.
-- `maven-dependency-plugin.version` overrides the 3.8.1 Spring Boot 3.5 manages, because 3.8.1 cannot read Java 25 class files. The plugin element names the property in its `<version>`, so Dependabot sees it and moves it.
-- Each version family takes its version from one property: `testcontainers.version`, `mapstruct.version`, `lombok.version` and `tomcat.version`.
-- `tomcat.version` is Spring Boot's own property, set here to a newer patch on the line Boot 3.5 runs (Tomcat 10.1), because Boot's releases lag the fixes for advisories against it. Dependabot moves a property only when a dependency in this pom names it, so `dependencyManagement` declares `tomcat-embed-core` with `tomcat.version`; Boot's own management of the other Tomcat artifacts reads the same property. The workspace's `tomcat` dependency set keeps the override on its line, since Tomcat 11 needs Spring Boot 4. The service has no Netty, so it sets no `netty.version`. Moving to Spring Boot 4 removes the override.
+- The `dependency-convergence` Enforcer execution fails the build when two paths bring different versions of one Jackson family, Jackson 2 (`com.fasterxml.jackson`) or Jackson 3 (`tools.jackson`).
+- Jackson 2 databind stays on the compile classpath, brought by springdoc and `aws-embedded-metrics`, so the Checkstyle rule `noJackson2DataBinding` refuses an import from `com.fasterxml.jackson.databind` or `.core`. `CapturingEmfEnvironment` is exempt because it catches the Jackson 2 exception the EMF library throws. `com.fasterxml.jackson.annotation` is Jackson 3's annotation package too.
+- `maven-dependency-plugin.version` pins a newer release than the 3.10.0 Spring Boot 4.1 manages. The plugin element names the property in its `<version>`, so Dependabot sees it and moves it.
+- Each version family takes its version from one property: `mapstruct.version` and `lombok.version`. Tomcat 11 and Testcontainers take Spring Boot's versions. The service has no Netty.
 - Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
 
 ### Test container images
