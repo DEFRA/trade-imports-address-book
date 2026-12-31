@@ -612,6 +612,7 @@ paths:
 components:
   schemas:
     TransporterRequest:
+      type: object
       description: Create or replace a transporter in the caller's address book
       properties:
         name:
@@ -669,6 +670,7 @@ components:
           minLength: 0
         type:
           $ref: '#/components/schemas/TransporterType'
+          description: Whether this transporter is privately operated or a commercial haulier
         approvalNumber:
           type: string
           description: A commercial transporter's approval number; absent for a private one
@@ -691,6 +693,7 @@ components:
       - PRIVATE
       - COMMERCIAL
     TransporterResponse:
+      type: object
       description: A transporter in the caller's organisation-scoped address book
       properties:
         id:
@@ -727,6 +730,7 @@ components:
           description: Contact email address
         type:
           $ref: '#/components/schemas/TransporterType'
+          description: Whether this transporter is privately operated or a commercial haulier
         approvalNumber:
           type: string
           description: A commercial transporter's approval number; absent for a private one
@@ -759,6 +763,7 @@ components:
       - townOrCity
       - type
     ValidationProblem:
+      type: object
       description: RFC 9457 validation problem with field errors
       properties:
         type:
@@ -784,6 +789,7 @@ components:
       - title
       - type
     Problem:
+      type: object
       description: RFC 9457 problem details
       properties:
         type:
@@ -802,6 +808,7 @@ components:
       - title
       - type
     AddressRequest:
+      type: object
       description: Create or replace an address in the caller's address book
       properties:
         name:
@@ -882,6 +889,7 @@ components:
       - CONSIGNEE
       - IMPORTER
     AddressResponse:
+      type: object
       description: An address in the caller's organisation-scoped address book
       properties:
         id:
@@ -950,6 +958,7 @@ components:
       - roles
       - townOrCity
     TransporterPageResponse:
+      type: object
       description: Paginated list of live transporters (never a bare array)
       properties:
         items:
@@ -984,6 +993,7 @@ components:
       - totalItems
       - totalPages
     AddressPageResponse:
+      type: object
       description: Paginated list of live addresses (never a bare array)
       properties:
         items:
