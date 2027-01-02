@@ -21,7 +21,7 @@
   <properties>
     <java.version>25</java.version>
     <lombok.version>1.18.48</lombok.version>
-    <mapstruct.version>1.6.3</mapstruct.version>
+    <mapstruct.version>1.7.0</mapstruct.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
@@ -71,7 +71,7 @@
     <dependency>
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-      <version>3.2.0</version>
+      <version>3.3.1</version>
     </dependency>
 
     <!-- Logging: ECS Format -->
